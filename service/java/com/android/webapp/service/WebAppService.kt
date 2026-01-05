@@ -16,20 +16,121 @@
 
 package com.android.webapp.service
 
-import android.app.Service
+import android.annotation.PermissionManuallyEnforced
 import android.content.Intent
+import android.content.pm.webapp.WebAppInstallRequest
+import android.content.pm.webapp.WebAppQueryRequest
 import android.os.IBinder
 import android.util.Log
+import androidx.lifecycle.LifecycleService
+import androidx.lifecycle.lifecycleScope
+import com.android.webapp.IWebAppInstallCallback
+import com.android.webapp.IWebAppQueryCallback
+import com.android.webapp.IWebAppService
+import com.android.webapp.service.model.InstallRequest
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
-class WebAppService : Service() {
+/** Entry point of the Web App Service. */
+class WebAppService : LifecycleService() {
 
-    override fun onBind(intent: Intent?): IBinder? {
+    private val mBinder =
+        object : IWebAppService.Stub() {
+            @PermissionManuallyEnforced
+            override fun install(
+                title: String,
+                manifestUrl: String,
+                callback: IWebAppInstallCallback?,
+            ) {
+                val callingUid = getCallingUid()
+                val pm = applicationContext.packageManager
+
+                val callingPackages = pm.getPackagesForUid(callingUid)
+                val callingPackage =
+                    callingPackages?.singleOrNull()
+                        ?: run {
+                            Log.e(
+                                TAG,
+                                "Calling UID $callingUid does not map to a single package: $callingPackages",
+                            )
+                            callback?.onInstallResult(
+                                WebAppInstallRequest.RESULT_INVALID_ARGUMENTS,
+                                null,
+                            )
+                            return
+                        }
+                Log.d(TAG, "Calling UID: $callingUid Package: $callingPackage")
+
+                // TODO: Caller verification
+
+                val request =
+                    InstallRequest(callingUid, callingPackage, manifestUrl, title, callback)
+                lifecycleScope.launch {
+                    val result =
+                        withTimeoutOrNull(INSTALL_ENQUEUE_TIMEOUT_SECONDS.seconds) {
+                            installer.enqueueRequest(request)
+                        }
+                            ?: run {
+                                Log.e(TAG, "Timed out enqueuing install request $request")
+                                callback?.onInstallResult(
+                                    WebAppInstallRequest.RESULT_INTERNAL_ERROR,
+                                    null,
+                                )
+                                return@launch
+                            }
+
+                    if (!result) {
+                        callback?.onInstallResult(
+                            WebAppInstallRequest.RESULT_DUPLICATED_REQUEST,
+                            null,
+                        )
+                    }
+                }
+            }
+
+            @PermissionManuallyEnforced
+            override fun queryPackage(packageName: String, callback: IWebAppQueryCallback) {
+                // TODO: Caller verification
+                lifecycleScope.launch {
+                    val result =
+                        withTimeoutOrNull(PACKAGE_QUERY_TIMEOUT_SECONDS.seconds) {
+                            installer.queryPackage(packageName)
+                        }
+                            ?: run {
+                                Log.e(TAG, "Timed out querying package $packageName")
+                                callback.onQueryResult(WebAppQueryRequest.RESULT_INTERNAL_ERROR)
+                                return@launch
+                            }
+                    callback.onQueryResult(result)
+                }
+            }
+        }
+
+    private val installerScope = CoroutineScope(Dispatchers.Default + SupervisorJob())
+    private val installer: WebAppInstaller by lazy {
+        WebAppInstaller(applicationContext, installerScope)
+    }
+
+    override fun onBind(intent: Intent): IBinder {
+        super.onBind(intent)
         Log.d(TAG, "Service onBind")
-        // TODO: Implement installer logic
-        return null
+        return mBinder
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        Log.d(TAG, "Service onDestroy")
+        installerScope.cancel("Cancelled due to service being shut down")
     }
 
     companion object {
-        const val TAG = "WebAppService"
+        private const val TAG = "WebAppService"
+        private const val INSTALL_ENQUEUE_TIMEOUT_SECONDS = 10
+        private const val PACKAGE_QUERY_TIMEOUT_SECONDS = 10
     }
 }

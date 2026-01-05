@@ -17,6 +17,12 @@ package {
 }
 
 android_app {
+    // This mainline SDK will be enabled using RELEASE_WEBAPP_MODULE flag
+    enabled: select(release_flag("RELEASE_WEBAPP_MODULE"), {
+        true: true,
+        false: false,
+    }),
+
     name: "WebAppService",
     srcs: [
         "java/**/*.kt",
@@ -28,11 +34,22 @@ android_app {
     min_sdk_version: "36",
 
     static_libs: [
+        "androidx.lifecycle_lifecycle-service",
+        "apksig",
+        "bouncycastle-webapp",
         "com.android.webapp.flags-aconfig-java",
+        "framework-webapp-aidl-java",
+        "jmustache",
+        "kotlin-stdlib",
+        "kotlinx-coroutines-android",
+        "kotlinx_serialization_json",
     ],
-
+    kotlin_plugins: [
+        "kotlin-serialize-compiler-plugin",
+    ],
     libs: [
         "framework-annotations-lib",
+        "framework-webapp.stubs.module_lib",
     ],
 
     flags_packages: ["com.android.webapp.flags-aconfig"],
@@ -45,11 +62,6 @@ android_app {
 
     updatable: true,
     apex_available: ["com.android.webapp"],
-
-    optimize: {
-        enabled: true,
-        shrink_resources: true,
-    },
 
     licenses: [
         "Android-Apache-2.0",
