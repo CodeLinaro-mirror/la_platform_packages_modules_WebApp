@@ -27,19 +27,38 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <uses-permission android:name="android.permission.SUBSTITUTE_NOTIFICATION_APP_NAME" />
 
     <application
-        android:label="@string/app_name">
+        android:label="@string/app_name"
+        android:forceQueryable="true">
 
         <service
             android:name=".WebAppService"
             android:exported="true"
-            android:featureFlag="com.android.webapp.flags.enable_web_app_service" />
+            android:featureFlag="com.android.webapp.flags.enable_web_app_service_v2" />
+
+        <activity android:name=".view.InstallConfirmActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Dialog"
+            android:excludeFromRecents="true"
+            android:featureFlag="com.android.webapp.flags.enable_web_app_service_v2" />
+
+        <activity android:name=".view.InstallErrorActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Dialog"
+            android:excludeFromRecents="true"
+            android:featureFlag="com.android.webapp.flags.enable_web_app_service_v2" />
 
         <receiver
-            android:name=".InstallStatusReceiver"
+            android:name=".PackageManagerReceiver"
             android:exported="false"
-            android:featureFlag="com.android.webapp.flags.enable_web_app_service" />
+            android:featureFlag="com.android.webapp.flags.enable_web_app_service_v2" />
+
+        <receiver
+            android:name=".NotificationReceiver"
+            android:exported="false"
+            android:featureFlag="com.android.webapp.flags.enable_web_app_service_v2" />
     </application>
 
 </manifest>

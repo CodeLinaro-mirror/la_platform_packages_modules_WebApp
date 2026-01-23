@@ -41,6 +41,7 @@
             android:label="{{appName}}"
             android:manageSpaceActivity="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity"
             android:name="android.app.Application"
+            android:icon="@mipmap/ic_launcher"
             android:supportsRtl="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar"
             android:usesNonSdkApi="true">
@@ -57,7 +58,7 @@
             <meta-data android:name="android.support.customtabs.trusted.SPLASH_SCREEN_BACKGROUND_COLOR" android:resource="@color/backgroundColor"/>
             <meta-data android:name="android.support.customtabs.trusted.FILE_PROVIDER_AUTHORITY" android:value="{{packageName}}.fileprovider"/>
             <meta-data android:name="android.support.customtabs.trusted.FALLBACK_STRATEGY" android:value="customtabs"/>
-            <meta-data android:name="android.support.customtabs.trusted.SCREEN_ORIENTATION" android:value="default"/>
+            <meta-data android:name="android.support.customtabs.trusted.SCREEN_ORIENTATION" android:value="{{orientation}}"/>
 
 
             {{#displayModeFullscreen}}

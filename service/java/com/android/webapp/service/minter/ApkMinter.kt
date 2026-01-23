@@ -102,7 +102,8 @@ class ApkMinter(val keyStore: ApkKeyStore, val workingDir: File, val apkInfo: Ap
         val manifestTemplateFile = File(unpackedTemplateDir, "AndroidManifest.xml.mustache")
         val manifestFile = File(unpackedTemplateDir, "AndroidManifest.xml")
         try {
-            val template = Mustache.compiler().compile(manifestTemplateFile.reader())
+            val template =
+                manifestTemplateFile.reader().use { reader -> Mustache.compiler().compile(reader) }
             manifestFile.writeText(template.execute(apkInfo))
         } catch (e: IOException) {
             Log.e(TAG, "Failed to read AndroidManifest.xml", e)
@@ -122,8 +123,95 @@ class ApkMinter(val keyStore: ApkKeyStore, val workingDir: File, val apkInfo: Ap
             return null
         }
 
-        // TODO(b/447493504): Modify app icon
+        val valuesDir = File(unpackedTemplateDir, "res/values")
+        if (!valuesDir.exists() && !valuesDir.mkdirs()) {
+            Log.e(TAG, "Failed to create $valuesDir")
+            return null
+        }
+
+        val colorsTemplateFile = File(unpackedTemplateDir, "colors.xml.mustache")
+        val colorsFile = File(valuesDir, "colors.xml")
+        try {
+            val colorTemplate =
+                colorsTemplateFile.reader().use { reader -> Mustache.compiler().compile(reader) }
+            colorsFile.writeText(colorTemplate.execute(apkInfo))
+        } catch (e: IOException) {
+            Log.e(TAG, "Failed to read colors.xml", e)
+            return null
+        } catch (e: MustacheException) {
+            Log.e(TAG, "Failed to execute template for colors.xml", e)
+            return null
+        }
+
+        if (!processIcons(unpackedTemplateDir)) {
+            Log.e(TAG, "Failed to process icons")
+            return null
+        }
+
         return manifestFile
+    }
+
+    private fun processIcons(unpackedTemplateDir: File): Boolean {
+        val iconsDir = File(workingDir, "icons")
+        var hasMaskableIcon = false
+        if (iconsDir.exists()) {
+            iconsDir.walkTopDown().forEach { source ->
+                if (source.isFile) {
+                    if (source.name == "ic_launcher_foreground.png") {
+                        hasMaskableIcon = true
+                    }
+                    val relativePath = source.relativeTo(iconsDir)
+                    val dest = File(unpackedTemplateDir, relativePath.path)
+                    val parentFile =
+                        dest.parentFile
+                            ?: run {
+                                Log.e(TAG, "Failed to get parent file for $dest")
+                                return false
+                            }
+                    if (!parentFile.exists()) {
+                        parentFile.mkdirs()
+                    }
+                    try {
+                        Files.copy(
+                            source.toPath(),
+                            dest.toPath(),
+                            StandardCopyOption.REPLACE_EXISTING,
+                        )
+                    } catch (e: IOException) {
+                        Log.e(TAG, "Failed to copy icon resource $source", e)
+                        return false
+                    }
+                }
+            }
+        }
+
+        // Maskable icons are used for the adaptive app icon.
+        if (hasMaskableIcon) {
+            val adaptiveIconXml = File(unpackedTemplateDir, "ic_launcher.xml")
+            if (adaptiveIconXml.exists()) {
+                val destIconXml = File(unpackedTemplateDir, "res/mipmap-anydpi/ic_launcher.xml")
+                val parentFile =
+                    destIconXml.parentFile
+                        ?: run {
+                            Log.e(TAG, "Failed to get parent file for $destIconXml")
+                            return false
+                        }
+                if (!parentFile.exists()) {
+                    parentFile.mkdirs()
+                }
+                try {
+                    Files.copy(
+                        adaptiveIconXml.toPath(),
+                        destIconXml.toPath(),
+                        StandardCopyOption.REPLACE_EXISTING,
+                    )
+                } catch (e: IOException) {
+                    Log.e(TAG, "Failed to copy ic_launcher.xml", e)
+                    return false
+                }
+            }
+        }
+        return true
     }
 
     private fun compileResources(unpackedTemplateDir: File): File? {
