@@ -25,8 +25,13 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.ServiceConnection;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.content.pm.ServiceInfo;
 import android.os.IBinder;
 import android.os.RemoteException;
+import android.provider.Settings;
 import android.util.Log;
 
 import com.android.internal.annotations.GuardedBy;
@@ -61,14 +66,9 @@ import java.util.function.ObjIntConsumer;
 @FlaggedApi(Flags.FLAG_ENABLE_WEB_APP_SERVICE_V2)
 public final class WebAppManager {
     private static final String TAG = "WebAppManager";
-    private static final String WEBAPP_PACKAGE = "com.android.webapp.service";
-    private static final String WEBAPP_SERVICE_CLASS = "com.android.webapp.service.WebAppService";
-
-    private static final Intent BIND_INTENT =
-            new Intent(IWebAppService.class.getName())
-                    .setComponent(new ComponentName(WEBAPP_PACKAGE, WEBAPP_SERVICE_CLASS));
 
     private final Context mContext;
+    private Intent mBindIntent;
 
     /** {@link ExecutorService} to run blocking (e.g. AIDL) methods. */
     private final ExecutorService mExecutorService = Executors.newSingleThreadExecutor();
@@ -94,6 +94,9 @@ public final class WebAppManager {
     @GuardedBy("mLock")
     private final List<Runnable> mPendingRequests = new ArrayList<>();
 
+    @GuardedBy("mLock")
+    private int mActiveRequests = 0;
+
     private final ServiceConnection mConnection =
             new ServiceConnection() {
                 @Override
@@ -116,6 +119,47 @@ public final class WebAppManager {
                     }
                 }
             };
+
+    /** Resolves the intent to bind to the WebAppService system component. */
+    @Nullable
+    private Intent getBindIntent() {
+        if (mBindIntent != null) {
+            return mBindIntent;
+        }
+
+        Intent intent = new Intent(IWebAppService.class.getName());
+        List<ResolveInfo> services =
+                mContext.getPackageManager()
+                        .queryIntentServices(intent, PackageManager.MATCH_SYSTEM_ONLY);
+
+        if (services.isEmpty()) {
+            return null;
+        }
+
+        ServiceInfo serviceInfo = null;
+        for (ResolveInfo ri : services) {
+            if (ri.serviceInfo == null) {
+                continue;
+            }
+            if ((ri.serviceInfo.applicationInfo.flags & ApplicationInfo.FLAG_SYSTEM) != 0) {
+                if (serviceInfo != null) {
+                    // Should not happen as we expect only one system app to handle this.
+                    Log.wtf(TAG, "Multiple system apps handle " + intent);
+                } else {
+                    serviceInfo = ri.serviceInfo;
+                }
+            }
+        }
+
+        if (serviceInfo == null) {
+            return null;
+        }
+
+        mBindIntent =
+                new Intent(intent)
+                        .setComponent(new ComponentName(serviceInfo.packageName, serviceInfo.name));
+        return mBindIntent;
+    }
 
     /**
      * Internal helper to handle connection logic and queuing.
@@ -156,8 +200,11 @@ public final class WebAppManager {
             }
 
             try {
-                mIsBinding =
-                        mContext.bindService(BIND_INTENT, mConnection, Context.BIND_AUTO_CREATE);
+                Intent bindIntent = getBindIntent();
+                if (bindIntent != null) {
+                    mIsBinding =
+                            mContext.bindService(bindIntent, mConnection, Context.BIND_AUTO_CREATE);
+                }
                 if (!mIsBinding) {
                     Log.e(TAG, "The connection to WebAppService was not successful.");
                     // Binding failed immediately; remove the request we just added and fail.
@@ -168,6 +215,35 @@ public final class WebAppManager {
                 mPendingRequests.remove(taskToRun);
                 throw e;
             }
+        }
+    }
+
+    private void startRequest() {
+        synchronized (mLock) {
+            mActiveRequests++;
+        }
+    }
+
+    private void endRequest() {
+        synchronized (mLock) {
+            if (mActiveRequests > 0) {
+                mActiveRequests--;
+                if (mActiveRequests == 0) {
+                    // TODO(b/448832874): Don't unbind immediately if the request comes from DPC, so
+                    // that the service won't be bound and unbound frequently if many web apps are
+                    // installed in the background sequentially.
+                    unbindServiceLocked();
+                }
+            }
+        }
+    }
+
+    @GuardedBy("mLock")
+    private void unbindServiceLocked() {
+        if (mWebAppService != null || mIsBinding) {
+            mContext.unbindService(mConnection);
+            mWebAppService = null;
+            mIsBinding = false;
         }
     }
 
@@ -189,6 +265,18 @@ public final class WebAppManager {
             @NonNull WebAppInstallRequest request,
             @NonNull @CallbackExecutor Executor executor,
             @NonNull ObjIntConsumer<String> callback) {
+        // Track the number of active requests so that we can unbind from the service after all
+        // requests are finished.
+        startRequest();
+        final ObjIntConsumer<String> wrappedCallback =
+                (packageName, resultCode) -> {
+                    try {
+                        callback.accept(packageName, resultCode);
+                    } finally {
+                        endRequest();
+                    }
+                };
+
         try {
             enqueueRequest(
                     service -> {
@@ -202,14 +290,16 @@ public final class WebAppManager {
                                         public void onInstallResult(
                                                 int resultCode, @Nullable String packageName) {
                                             executor.execute(
-                                                    () -> callback.accept(packageName, resultCode));
+                                                    () ->
+                                                            wrappedCallback.accept(
+                                                                    packageName, resultCode));
                                         }
                                     });
                         } catch (RemoteException e) {
                             Log.e(TAG, "RemoteException while calling install() on service.", e);
                             executor.execute(
                                     () ->
-                                            callback.accept(
+                                            wrappedCallback.accept(
                                                     null,
                                                     WebAppInstallRequest.RESULT_INTERNAL_ERROR));
                         }
@@ -217,13 +307,15 @@ public final class WebAppManager {
                     () ->
                             executor.execute(
                                     () ->
-                                            callback.accept(
+                                            wrappedCallback.accept(
                                                     null,
                                                     WebAppInstallRequest.RESULT_INTERNAL_ERROR)));
         } catch (SecurityException e) {
             Log.e(TAG, "SecurityException while connecting to the service", e);
             executor.execute(
-                    () -> callback.accept(null, WebAppInstallRequest.RESULT_PERMISSION_DENIED));
+                    () ->
+                            wrappedCallback.accept(
+                                    null, WebAppInstallRequest.RESULT_PERMISSION_DENIED));
         }
     }
 
@@ -242,6 +334,18 @@ public final class WebAppManager {
             @NonNull WebAppQueryRequest request,
             @NonNull @CallbackExecutor Executor executor,
             @NonNull IntConsumer callback) {
+        // Track the number of active requests so that we can unbind from the service after all
+        // requests are finished.
+        startRequest();
+        final IntConsumer wrappedCallback =
+                resultCode -> {
+                    try {
+                        callback.accept(resultCode);
+                    } finally {
+                        endRequest();
+                    }
+                };
+
         try {
             enqueueRequest(
                     service -> {
@@ -252,7 +356,8 @@ public final class WebAppManager {
                                         @Override
                                         @RequiresNoPermission
                                         public void onQueryResult(int resultCode) {
-                                            executor.execute(() -> callback.accept(resultCode));
+                                            executor.execute(
+                                                    () -> wrappedCallback.accept(resultCode));
                                         }
                                     });
                         } catch (RemoteException e) {
@@ -262,18 +367,29 @@ public final class WebAppManager {
                                     e);
                             executor.execute(
                                     () ->
-                                            callback.accept(
+                                            wrappedCallback.accept(
                                                     WebAppQueryRequest.RESULT_INTERNAL_ERROR));
                         }
                     },
                     () ->
                             executor.execute(
                                     () ->
-                                            callback.accept(
+                                            wrappedCallback.accept(
                                                     WebAppQueryRequest.RESULT_INTERNAL_ERROR)));
         } catch (SecurityException e) {
             Log.e(TAG, "SecurityException while connecting to the service", e);
-            executor.execute(() -> callback.accept(WebAppQueryRequest.RESULT_PERMISSION_DENIED));
+            executor.execute(
+                    () -> wrappedCallback.accept(WebAppQueryRequest.RESULT_PERMISSION_DENIED));
         }
+    }
+
+    /**
+     * Checks if the Web App service is available.
+     *
+     * @return {@code true} if the service is available, {@code false} otherwise.
+     */
+    public boolean isAvailable() {
+        return Settings.Global.getInt(mContext.getContentResolver(), "enable_webapp_minter", 0)
+                == 1;
     }
 }
