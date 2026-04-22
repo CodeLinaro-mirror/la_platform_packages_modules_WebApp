@@ -95,6 +95,7 @@ def main():
                 out.writestr(info, classes_dex.read())
 
         # 5. All res resources
+        seen_arcnames = set()
         for res_file in sorted(res_files):
             # We want to store them as `res/...` in the zip.
             arcname = os.path.join('res', *res_file.split(os.path.sep)[-2:])
@@ -102,13 +103,24 @@ def main():
                 components = res_file.split('/')
                 res_index = components.index('res')
                 arcname = '/'.join(components[res_index:])
-                _write_file_to_zip(res_file, arcname, out)
+
+            # If there's a collision in values/ directories, rename the file to avoid overwriting.
+            # This can happen because we're merging resources from android-browser-helper and WebApp.
+            if arcname in seen_arcnames and '/values' in arcname:
+                name, ext = os.path.splitext(arcname)
+                counter = 1
+                while f'{name}_{counter}{ext}' in seen_arcnames:
+                    counter += 1
+                arcname = f'{name}_{counter}{ext}'
+
+            seen_arcnames.add(arcname)
+            _write_file_to_zip(res_file, arcname, out)
 
 def _write_file_to_zip(in_file_path, out_filename, out_zip):
     # Pin the timestamp to create deterministic output
     info = zipfile.ZipInfo(filename=out_filename, date_time=(2008, 1, 1, 0, 0, 0))
     info.compress_type = zipfile.ZIP_DEFLATED
-    with open(in_file_path, 'r') as f:
+    with open(in_file_path, 'rb') as f:
         out_zip.writestr(info, f.read())
 
 if __name__ == '__main__':
