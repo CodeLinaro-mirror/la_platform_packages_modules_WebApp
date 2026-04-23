@@ -58,6 +58,7 @@ genrule {
         ":WebAppTemplate",
         ":WebAppTemplate{.res-ids.txt}",
         "res/**/*",
+        ":android-browser-helper-res",
     ],
     out: ["webapp-template.zip"],
     cmd: "$(location webapp-template-builder) $(out) $(in)",
