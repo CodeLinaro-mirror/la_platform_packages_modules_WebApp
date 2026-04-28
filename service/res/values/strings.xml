@@ -28,6 +28,18 @@
     <string name="install_confirm_button_install">Install</string>
     <!-- [CHAR LIMIT=20] Label for the cancel button. -->
     <string name="install_confirm_button_cancel">Cancel</string>
+    <!-- [CHAR LIMIT=20] Label for the download size. -->
+    <string name="install_confirm_download_size_label">Download size:</string>
+    <!-- [CHAR LIMIT=20] Value for the download size. -->
+    <string name="install_confirm_download_size_value" translatable="false">~1 MB</string>
+    <!-- [CHAR LIMIT=20] Label for the version. -->
+    <string name="install_confirm_version_label">Version:</string>
+    <!-- [CHAR LIMIT=20] Value for the version. -->
+    <string name="install_confirm_version_value" translatable="false">1.0</string>
+    <!-- [CHAR LIMIT=40] Label for the developer contact info. -->
+    <string name="install_confirm_developer_contact_label">Developer contact info:</string>
+    <!-- [CHAR LIMIT=20] Label for the description. -->
+    <string name="install_confirm_description_label">Description:</string>
 
     <!-- [CHAR LIMIT=40] Name of the notification channel for web app installation. -->
     <string name="notification_channel_name">Web App Installation</string>

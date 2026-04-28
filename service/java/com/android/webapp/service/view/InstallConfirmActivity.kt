@@ -65,6 +65,7 @@ class InstallConfirmActivity() : ComponentActivity() {
                     resumeInstall(request, false)
                     return
                 }
+        val appDescription = intent.getStringExtra(EXTRA_APP_DESCRIPTION)
 
         setContent {
             ColorScheme {
@@ -73,6 +74,7 @@ class InstallConfirmActivity() : ComponentActivity() {
                     startUrl = startUrl,
                     appIcon = appIcon,
                     invokingAppName = request.callingAppName.toString(),
+                    description = appDescription,
                     onInstall = { resumeInstall(request, true) },
                     onCancel = { resumeInstall(request, false) },
                 )
@@ -92,5 +94,6 @@ class InstallConfirmActivity() : ComponentActivity() {
         const val EXTRA_APP_NAME = "app_name"
         const val EXTRA_APP_START_URL = "app_start_url"
         const val EXTRA_APP_ICON = "app_icon"
+        const val EXTRA_APP_DESCRIPTION = "app_description"
     }
 }
