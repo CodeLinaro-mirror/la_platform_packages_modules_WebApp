@@ -323,7 +323,7 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
                 largeIcon = appIcon,
             )
 
-            if (!waitForUserConfirm(request, apkInfo, appIcon)) {
+            if (!waitForUserConfirm(request, apkInfo, appIcon, manifest.description)) {
                 Log.w(TAG, "User cancelled installation")
                 logInstallResult(
                     WebappStatsLog.WEBAPP_INSTALLER_APP_INSTALLED__STATUS__INSTALL_STATUS_CANCELLED,
@@ -622,6 +622,7 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
         request: InstallRequest,
         apkInfo: ApkInfo,
         appIcon: Bitmap,
+        description: String?,
     ): Boolean = suspendCancellableCoroutine { continuation ->
         InstallContinuationManager.userContinuations[request] = continuation
 
@@ -632,6 +633,7 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
                 putExtra(InstallConfirmActivity.EXTRA_APP_NAME, apkInfo.appName)
                 putExtra(InstallConfirmActivity.EXTRA_APP_START_URL, apkInfo.startUrl)
                 putExtra(InstallConfirmActivity.EXTRA_APP_ICON, appIcon)
+                putExtra(InstallConfirmActivity.EXTRA_APP_DESCRIPTION, description)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
         service.startActivity(userConfirmIntent)

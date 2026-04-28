@@ -32,6 +32,7 @@ data class PwaManifest(
     @SerialName("name") val name: String? = null,
     @SerialName("short_name") val shortName: String? = null,
     @SerialName("start_url") val startUrl: String? = null,
+    @SerialName("description") val description: String? = null,
     @SerialName("display") val display: String? = null,
     @SerialName("background_color") val backgroundColor: String? = null,
     @SerialName("theme_color") val themeColor: String? = null,

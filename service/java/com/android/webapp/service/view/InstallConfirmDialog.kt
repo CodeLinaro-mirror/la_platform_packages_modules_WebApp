@@ -17,21 +17,47 @@
 package com.android.webapp.service.view
 
 import android.graphics.Bitmap
+import android.net.Uri
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.android.webapp.service.R
+
+@Composable
+private fun DetailRow(label: String, value: String) {
+    Text(
+        text = buildAnnotatedString {
+            withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
+                append(label)
+                append(" ")
+            }
+            append(value)
+        },
+        style = MaterialTheme.typography.bodyMedium,
+        textAlign = TextAlign.Start
+    )
+}
 
 @Composable
 fun InstallConfirmDialog(
@@ -39,9 +65,14 @@ fun InstallConfirmDialog(
     startUrl: String,
     appIcon: Bitmap,
     invokingAppName: String,
+    description: String? = null,
     onInstall: () -> Unit,
     onCancel: () -> Unit,
 ) {
+    // TODO: b/498501144 - Validate startUrl before displaying this dialog.
+    val uri = Uri.parse(startUrl)
+    val developerContactUrl = "${uri.scheme}://${uri.host}/"
+
     AlertDialog(
         icon = {
             Image(
@@ -61,11 +92,33 @@ fun InstallConfirmDialog(
             }
         },
         text = {
-            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Column(
+                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.Start,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Text(
-                    text =
-                        stringResource(R.string.install_confirm_message, invokingAppName, startUrl),
+                    text = stringResource(R.string.install_confirm_message, invokingAppName, startUrl),
                     textAlign = TextAlign.Start,
+                    modifier = Modifier.padding(bottom = 8.dp)
+                )
+                if (!description.isNullOrEmpty()) {
+                    DetailRow(
+                        label = stringResource(R.string.install_confirm_description_label),
+                        value = description,
+                    )
+                }
+                DetailRow(
+                    label = stringResource(R.string.install_confirm_download_size_label),
+                    value = stringResource(R.string.install_confirm_download_size_value)
+                )
+                DetailRow(
+                    label = stringResource(R.string.install_confirm_version_label),
+                    value = stringResource(R.string.install_confirm_version_value)
+                )
+                DetailRow(
+                    label = stringResource(R.string.install_confirm_developer_contact_label),
+                    value = developerContactUrl
                 )
             }
         },
