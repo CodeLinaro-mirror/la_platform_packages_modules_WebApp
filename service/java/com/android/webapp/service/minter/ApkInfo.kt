@@ -34,6 +34,8 @@ data class ApkInfo(
     val navigationColorDark: String,
     val orientation: String,
     val icons: List<ManifestIcon>,
+    val launchingBrowser: String,
+    val launchingBrowserName: String,
 )
 
 data class ManifestIcon(

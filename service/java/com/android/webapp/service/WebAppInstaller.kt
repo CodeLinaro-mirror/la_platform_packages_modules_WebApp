@@ -807,6 +807,8 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
             navigationColorDark = xmlAttributeEscaper.escape(navigationColorDark),
             orientation = xmlAttributeEscaper.escape(orientation),
             icons = icons,
+            launchingBrowser = xmlAttributeEscaper.escape(request.callingPackage),
+            launchingBrowserName = xmlAttributeEscaper.escape(request.callingAppName.toString()),
         )
     }
 
