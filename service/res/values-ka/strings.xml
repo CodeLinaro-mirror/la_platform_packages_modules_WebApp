@@ -22,6 +22,10 @@
     <string name="install_confirm_icon_description" msgid="673459932821818380">"აპის ხატულა <xliff:g id="APP_NAME">%1$s</xliff:g>-ისთვის"</string>
     <string name="install_confirm_button_install" msgid="860007644436567283">"ინსტალაცია"</string>
     <string name="install_confirm_button_cancel" msgid="5579080617224508498">"გაუქმება"</string>
+    <string name="install_confirm_download_size_label" msgid="718098382168748258">"ჩამოტვირთვის ზომა:"</string>
+    <string name="install_confirm_version_label" msgid="9182876870613360327">"ვერსია:"</string>
+    <string name="install_confirm_developer_contact_label" msgid="5312643577772909816">"დეველოპერის საკონტაქტო ინფორმაცია:"</string>
+    <string name="install_confirm_description_label" msgid="625254095044434858">"აღწერილობა:"</string>
     <string name="notification_channel_name" msgid="5745683696549123739">"ვებაპის ინსტალაცია"</string>
     <string name="notification_getting_info" msgid="1198121019448605494">"მიმდინარეობს ინფორმაციის მიღება <xliff:g id="APP_NAME">%1$s</xliff:g>-ის შესახებ..."</string>
     <string name="notification_installing" msgid="1174642021518166823">"მიმდინარეობს <xliff:g id="APP_NAME">%1$s</xliff:g>-ის ინსტალაცია..."</string>

@@ -22,6 +22,10 @@
     <string name="install_confirm_icon_description" msgid="673459932821818380">"Ícone da app <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="install_confirm_button_install" msgid="860007644436567283">"Instalar"</string>
     <string name="install_confirm_button_cancel" msgid="5579080617224508498">"Cancelar"</string>
+    <string name="install_confirm_download_size_label" msgid="718098382168748258">"Tam. da transfer.:"</string>
+    <string name="install_confirm_version_label" msgid="9182876870613360327">"Versão:"</string>
+    <string name="install_confirm_developer_contact_label" msgid="5312643577772909816">"Informações de contacto do programador:"</string>
+    <string name="install_confirm_description_label" msgid="625254095044434858">"Descrição:"</string>
     <string name="notification_channel_name" msgid="5745683696549123739">"Instalação de apps Web"</string>
     <string name="notification_getting_info" msgid="1198121019448605494">"A receber informações sobre a app <xliff:g id="APP_NAME">%1$s</xliff:g>…"</string>
     <string name="notification_installing" msgid="1174642021518166823">"A instalar a app <xliff:g id="APP_NAME">%1$s</xliff:g>…"</string>
