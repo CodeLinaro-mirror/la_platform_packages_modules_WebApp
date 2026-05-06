@@ -22,14 +22,10 @@
     <string name="install_confirm_icon_description" msgid="673459932821818380">"Aikoni ya programu ya <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="install_confirm_button_install" msgid="860007644436567283">"Weka"</string>
     <string name="install_confirm_button_cancel" msgid="5579080617224508498">"Acha"</string>
-    <!-- no translation found for install_confirm_download_size_label (718098382168748258) -->
-    <skip />
-    <!-- no translation found for install_confirm_version_label (9182876870613360327) -->
-    <skip />
-    <!-- no translation found for install_confirm_developer_contact_label (5312643577772909816) -->
-    <skip />
-    <!-- no translation found for install_confirm_description_label (625254095044434858) -->
-    <skip />
+    <string name="install_confirm_download_size_label" msgid="718098382168748258">"Ukubwa wa kipakuliwa:"</string>
+    <string name="install_confirm_version_label" msgid="9182876870613360327">"Toleo:"</string>
+    <string name="install_confirm_developer_contact_label" msgid="5312643577772909816">"Maelezo ya mawasiliano ya msanidi programu:"</string>
+    <string name="install_confirm_description_label" msgid="625254095044434858">"Maelezo:"</string>
     <string name="notification_channel_name" msgid="5745683696549123739">"Kuweka Programu ya Wavuti kwenye Kifaa"</string>
     <string name="notification_getting_info" msgid="1198121019448605494">"Inaleta maelezo kuhusu <xliff:g id="APP_NAME">%1$s</xliff:g>..."</string>
     <string name="notification_installing" msgid="1174642021518166823">"Inaweka <xliff:g id="APP_NAME">%1$s</xliff:g>..."</string>
