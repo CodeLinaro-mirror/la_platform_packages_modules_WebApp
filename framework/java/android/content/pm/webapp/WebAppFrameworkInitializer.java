@@ -25,8 +25,6 @@ import com.android.webapp.flags.Flags;
 
 /**
  * Class for performing registration for WebApp service.
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_ENABLE_WEB_APP_SERVICE_V2)
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
