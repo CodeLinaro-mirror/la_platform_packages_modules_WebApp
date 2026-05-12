@@ -53,6 +53,7 @@ android_test {
         "androidx.test.ext.junit",
         "androidx.test.runner",
         "androidx.test.uiautomator_uiautomator",
+        "androidx.browser_browser",
         "com.android.webapp.flags-aconfig-java",
     ],
 

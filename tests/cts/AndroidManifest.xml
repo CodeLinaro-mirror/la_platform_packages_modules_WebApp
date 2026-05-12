@@ -20,6 +20,12 @@
     <queries>
         <!-- Allow query tests to use the ineligible app as an installed target app. -->
         <package android:name="android.webapp.tests.ineligible" />
+        <!-- Allow package manager inside the test app to identify real third-party web browsers on Android 11+ so MockBrowserActivity can forward the URL to them. -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="http" />
+        </intent>
     </queries>
 
     <application android:networkSecurityConfig="@xml/network_security_config">
@@ -28,10 +34,21 @@
         <activity android:name="android.webapp.tests.MockBrowserActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
+                <!-- Mandatory category for Android's implicit intent resolution to match this activity during TWA launch via startActivity(). -->
+                <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="http" />
+                <!-- Declaring the https scheme grants target package visibility clearance under the minted WebApp template's default manifest <queries> block. -->
+                <data android:scheme="https" />
             </intent-filter>
         </activity>
+        <!-- Mock CustomTabsService required to satisfy TwaLauncher's browser service binding check when launchingBrowser targets this package. -->
+        <service android:name="android.webapp.tests.MockCustomTabsService"
+                 android:exported="true">
+            <intent-filter>
+                <action android:name="android.support.customtabs.action.CustomTabsService" />
+            </intent-filter>
+        </service>
     </application>
 
     <instrumentation android:name="androidx.test.runner.AndroidJUnitRunner"
