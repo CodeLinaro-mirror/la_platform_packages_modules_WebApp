@@ -17,5 +17,50 @@
 package android.webapp.tests
 
 import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import androidx.browser.customtabs.CustomTabsService
+import androidx.browser.customtabs.CustomTabsSessionToken
 
-class MockBrowserActivity : Activity()
+class MockBrowserActivity : Activity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val url = intent?.data
+        if (url != null) {
+            val forwardIntent = Intent(Intent.ACTION_VIEW, url).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            val resolved = packageManager.queryIntentActivities(forwardIntent, 0)
+            for (info in resolved) {
+                val pkg = info.activityInfo.packageName
+                if (pkg != packageName) {
+                    forwardIntent.setPackage(pkg)
+                    break
+                }
+            }
+            if (forwardIntent.getPackage() == null) {
+                throw IllegalStateException("No third-party browser found on device to host WebApp session")
+            }
+            startActivity(forwardIntent)
+        }
+        finish()
+    }
+}
+
+class MockCustomTabsService : CustomTabsService() {
+    override fun warmup(flags: Long): Boolean = true
+    override fun newSession(sessionToken: CustomTabsSessionToken): Boolean = true
+    override fun mayLaunchUrl(
+        sessionToken: CustomTabsSessionToken,
+        url: Uri?,
+        extras: Bundle?,
+        otherLikelyBundles: List<Bundle>?
+    ): Boolean = true
+    override fun extraCommand(commandName: String, args: Bundle?): Bundle? = null
+    override fun updateVisuals(sessionToken: CustomTabsSessionToken, bundle: Bundle?): Boolean = true
+    override fun requestPostMessageChannel(sessionToken: CustomTabsSessionToken, postMessageOrigin: Uri): Boolean = true
+    override fun postMessage(sessionToken: CustomTabsSessionToken, message: String, extras: Bundle?): Int = 0
+    override fun validateRelationship(sessionToken: CustomTabsSessionToken, relation: Int, origin: Uri, extras: Bundle?): Boolean = true
+    override fun receiveFile(sessionToken: CustomTabsSessionToken, uri: Uri, purpose: Int, extras: Bundle?): Boolean = true
+}
