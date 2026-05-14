@@ -164,6 +164,13 @@ abstract class WebAppTestBase {
                     if (helloText != null) break
 
                     findObject(By.res("com.android.chrome", CHROME_FRE_DISMISS_RES_ID))?.click()
+                    // Dismiss the "Chrome notifications make things easier" dialog if it appears.
+                    // Since it does not have a unique resource ID, we use the generic negative
+                    // button resource ID.
+                    findObject(
+                            By.res("com.android.chrome", CHROME_NOTIFICATION_NEGATIVE_BUTTON_RES_ID)
+                        )
+                        ?.click()
                 }
                 assertThat(helloText).isNotNull()
             }
@@ -175,6 +182,7 @@ abstract class WebAppTestBase {
         const val TEST_PWA_NAME = "Test PWA"
         const val TEST_PWA_TEXT = "Hello, I can run!"
         const val CHROME_FRE_DISMISS_RES_ID = "signin_fre_dismiss_button"
+        const val CHROME_NOTIFICATION_NEGATIVE_BUTTON_RES_ID = "negative_button"
         const val MANIFEST_PATH = "manifest.json"
         // A path that doesn't exist on the server to trigger 404
         const val INVALID_MANIFEST_PATH = "invalid.json"
