@@ -195,4 +195,58 @@ class WebAppInstallTest : WebAppTestBase() {
         assertThat(request.manifestUrl).isEqualTo(manifestUrl)
         assertThat(request.title).isEqualTo(TEST_PWA_NAME)
     }
+
+    @Test
+    @ApiTest(apis = ["android.content.pm.webapp.WebAppManager#install"])
+    fun testInstallWebApp_IconJpeg() {
+        installWebApp(
+            "PWA JPEG",
+            "manifest_jpeg.json",
+            WebAppInstallRequest.RESULT_SUCCESS,
+            TEST_PWA_TEXT,
+            true,
+        )
+    }
+
+    @Test
+    @ApiTest(apis = ["android.content.pm.webapp.WebAppManager#install"])
+    fun testInstallWebApp_IconWebp() {
+        installWebApp(
+            "PWA WebP",
+            "manifest_webp.json",
+            WebAppInstallRequest.RESULT_SUCCESS,
+            TEST_PWA_TEXT,
+            true,
+        )
+    }
+
+    /**
+     * ICO icons are not officially supported (see
+     * https://developer.android.com/media/platform/supported-formats#image-formats), but they seem
+     * to work anyway. Might be unreliable.
+     */
+    @Test
+    @ApiTest(apis = ["android.content.pm.webapp.WebAppManager#install"])
+    fun testInstallWebApp_IconIco() {
+        installWebApp(
+            "PWA ICO",
+            "manifest_ico.json",
+            WebAppInstallRequest.RESULT_SUCCESS,
+            TEST_PWA_TEXT,
+            true,
+        )
+    }
+
+    /** SVG icons are not supported. */
+    @Test
+    @ApiTest(apis = ["android.content.pm.webapp.WebAppManager#install"])
+    fun testInstallWebApp_IconSvg_InstallationFails() {
+        installWebApp(
+            "PWA SVG",
+            "manifest_svg.json",
+            WebAppInstallRequest.RESULT_NETWORK_ERROR,
+            TEST_PWA_TEXT,
+            false,
+        )
+    }
 }

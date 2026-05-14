@@ -844,13 +844,18 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
                 if (!destDir.exists() && !destDir.mkdirs()) continue
 
                 if (icon.purpose.any { it.equals("monochrome", ignoreCase = true) }) {
-                    if (downloadIcon(icon.src, File(destDir, "ic_notification.png"))) {
+                    if (downloadAndConvertIcon(icon.src, File(destDir, "ic_notification.png"))) {
                         anySuccess = true
                     }
                 }
 
                 if (icon.purpose.any { it.equals("maskable", ignoreCase = true) }) {
-                    if (downloadIcon(icon.src, File(destDir, "ic_launcher_foreground.png"))) {
+                    if (
+                        downloadAndConvertIcon(
+                            icon.src,
+                            File(destDir, "ic_launcher_foreground.png"),
+                        )
+                    ) {
                         anySuccess = true
                     }
                 }
@@ -860,7 +865,7 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
                         icon.purpose.any { it.equals("any", ignoreCase = true) }
                 ) {
                     val destFile = File(destDir, "ic_launcher.png")
-                    if (downloadIcon(icon.src, destFile)) {
+                    if (downloadAndConvertIcon(icon.src, destFile)) {
                         anySuccess = true
                         if (appIcon == null) {
                             appIcon =
@@ -883,7 +888,15 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
         }
     }
 
-    private fun downloadIcon(urlStr: String, destFile: File): Boolean {
+    /**
+     * Downloads the icon from the given URL and converts it to a PNG file with a maximum dimension
+     * of [MAX_ICON_DIMENSION].
+     *
+     * @param urlStr The URL of the icon to download.
+     * @param destFile The destination file to write the PNG file to.
+     * @return True if the download and conversion was successful, false otherwise.
+     */
+    private fun downloadAndConvertIcon(urlStr: String, destFile: File): Boolean {
         var connection: HttpURLConnection? = null
         try {
             val url = URL(urlStr)
@@ -895,10 +908,23 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
                 return false
             }
 
-            connection.inputStream.use { input ->
-                destFile.outputStream().use { output -> input.copyTo(output) }
+            // Download to a temp file first to convert the source image format into a PNG before
+            // writing to destFile.
+            val tempFile = File.createTempFile("icon", null, destFile.parentFile)
+            try {
+                connection.inputStream.use { input ->
+                    tempFile.outputStream().use { output -> input.copyTo(output) }
+                }
+                val bitmap =
+                    decodeSampledBitmapFromFile(tempFile, MAX_ICON_DIMENSION) ?: return false
+                destFile.outputStream().use { output ->
+                    bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
+                }
+                bitmap.recycle()
+                return true
+            } finally {
+                tempFile.delete()
             }
-            return true
         } catch (e: Exception) {
             Log.e(TAG, "Error downloading icon", e)
             return false
@@ -962,6 +988,9 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
         private const val PACKAGE_NAME_MAX_LENGTH = 150
         private const val TAG = "WebAppInstaller"
         private const val MAX_DISPLAY_APP_ICON_SIZE = 256
+        // Limit the downloaded icon to 512x512 according to Google Play recommendations, see
+        // https://developer.android.com/distribute/google-play/resources/icon-design-specifications#attributes
+        private const val MAX_ICON_DIMENSION = 512
         private const val MAX_QUEUE_LENGTH = 1000
         private const val PACKAGE_MANAGER_TIMEOUT_SECONDS = 600L
         private const val NOTIFICATION_CHANNEL_ID = "web_app_installation"
