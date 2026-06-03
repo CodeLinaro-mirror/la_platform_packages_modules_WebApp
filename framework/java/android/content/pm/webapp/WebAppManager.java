@@ -18,6 +18,7 @@ package android.content.pm.webapp;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresNoPermission;
@@ -75,10 +76,9 @@ public final class WebAppManager {
 
     /**
      * Creates a {@link WebAppManager} object.
-     *
-     * @hide
      * @param context The context of the calling app.
      */
+    @Hide
     WebAppManager(@NonNull Context context) {
         this.mContext = context;
     }

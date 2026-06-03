@@ -19,6 +19,7 @@ package android.content.pm.webapp;
 import static java.lang.annotation.RetentionPolicy.SOURCE;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 
@@ -38,11 +39,11 @@ import java.util.function.IntConsumer;
  */
 @FlaggedApi(Flags.FLAG_ENABLE_WEB_APP_SERVICE_V2)
 public class WebAppQueryRequest {
+
     /**
      * Result codes for the Web App query.
-     *
-     * @hide
      */
+    @Hide
     @IntDef({
         RESULT_UNKNOWN,
         RESULT_INSTALLED,
