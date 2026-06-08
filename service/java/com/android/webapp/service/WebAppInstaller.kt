@@ -61,6 +61,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
 
 /** Processes Web App installation requests in a queue. */
@@ -644,6 +645,7 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
         }
     }
 
+    @OptIn(ExperimentalSerializationApi::class)
     private fun fetchAndParseManifest(manifestUrl: String): PwaManifest? {
         var connection: HttpURLConnection? = null
         try {
@@ -659,7 +661,12 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
             }
 
             val response = connection.getInputStream().bufferedReader().use { it.readText() }
-            val json = Json { ignoreUnknownKeys = true }
+            val json = Json {
+                allowComments = true
+                allowTrailingComma = true
+                ignoreUnknownKeys = true
+                isLenient = true
+            }
             return json.decodeFromString(response)
         } catch (e: Exception) {
             Log.e(TAG, "Error fetching or parsing $manifestUrl", e)
