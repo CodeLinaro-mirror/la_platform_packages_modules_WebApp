@@ -249,4 +249,40 @@ class WebAppInstallTest : WebAppTestBase() {
             false,
         )
     }
+
+    @Test
+    @ApiTest(apis = ["android.content.pm.webapp.WebAppManager#install"])
+    fun testInstallWebApp_TrailingComma() {
+        installWebApp(
+            "PWA Trailing Comma",
+            "manifest_trailing_comma.json",
+            WebAppInstallRequest.RESULT_SUCCESS,
+            TEST_PWA_TEXT,
+            true,
+        )
+    }
+
+    @Test
+    @ApiTest(apis = ["android.content.pm.webapp.WebAppManager#install"])
+    fun testInstallWebApp_LenientJson() {
+        installWebApp(
+            "PWA Lenient JSON",
+            "manifest_lenient.json",
+            WebAppInstallRequest.RESULT_SUCCESS,
+            TEST_PWA_TEXT,
+            true,
+        )
+    }
+
+    @Test
+    @ApiTest(apis = ["android.content.pm.webapp.WebAppManager#install"])
+    fun testInstallWebApp_Comments() {
+        installWebApp(
+            "PWA Comments",
+            "manifest_comments.json",
+            WebAppInstallRequest.RESULT_SUCCESS,
+            TEST_PWA_TEXT,
+            true,
+        )
+    }
 }
