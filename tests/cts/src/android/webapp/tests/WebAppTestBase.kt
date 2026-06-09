@@ -24,7 +24,6 @@ import android.webkit.cts.CtsTestServer
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import com.android.compatibility.common.util.SystemUtil
 import com.android.webapp.flags.Flags
@@ -155,23 +154,8 @@ abstract class WebAppTestBase {
                 executeShellCommand(
                     "monkey -p $installedPackageName -c android.intent.category.LAUNCHER 1"
                 )
-                // Chrome's First Run Experience (FRE) might show up on 'user' builds.
-                // We try to get past it if it appears.
-                var helloText: UiObject2? = null
-                val startTime = System.currentTimeMillis()
-                while (System.currentTimeMillis() - startTime < uiBrowserRenderTimeout) {
-                    helloText = wait(Until.findObject(By.text(expectedTextOnPage)), 1000)
-                    if (helloText != null) break
-
-                    findObject(By.res("com.android.chrome", CHROME_FRE_DISMISS_RES_ID))?.click()
-                    // Dismiss the "Chrome notifications make things easier" dialog if it appears.
-                    // Since it does not have a unique resource ID, we use the generic negative
-                    // button resource ID.
-                    findObject(
-                            By.res("com.android.chrome", CHROME_NOTIFICATION_NEGATIVE_BUTTON_RES_ID)
-                        )
-                        ?.click()
-                }
+                val helloText =
+                    wait(Until.findObject(By.text(expectedTextOnPage)), uiBrowserRenderTimeout)
                 assertThat(helloText).isNotNull()
             }
         }
@@ -181,8 +165,6 @@ abstract class WebAppTestBase {
         const val TAG = "WebAppTestBase"
         const val TEST_PWA_NAME = "Test PWA"
         const val TEST_PWA_TEXT = "Hello, I can run!"
-        const val CHROME_FRE_DISMISS_RES_ID = "signin_fre_dismiss_button"
-        const val CHROME_NOTIFICATION_NEGATIVE_BUTTON_RES_ID = "negative_button"
         const val MANIFEST_PATH = "manifest.json"
         // A path that doesn't exist on the server to trigger 404
         const val INVALID_MANIFEST_PATH = "invalid.json"
