@@ -1,0 +1,17 @@
+{
+  "name": "Test PWA Invalid Color",
+  "short_name": "TestPWAInvalidColor",
+  "start_url": "index.html",
+  "display": "standalone",
+  "theme_color": "not-a-color",
+  "background_color": "rgb(1, 2)",
+  "theme_color_dark": "#12345",
+  "navigation_color": "rgba(1, 2, 3, 4, 5)",
+  "navigation_color_dark": "#1",
+  "icons": [{
+    "src": "icon.png",
+    "sizes": "192x192",
+    "type": "image/png",
+    "purpose": "any maskable"
+  }]
+}
