@@ -1,0 +1,17 @@
+{
+  "name": "Test PWA CSS Color",
+  "short_name": "TestPWACssColor",
+  "start_url": "index.html",
+  "display": "standalone",
+  "theme_color": "rgb(204, 24, 54)",
+  "background_color": "rgba(100%, 50%, 0%, 50%)",
+  "theme_color_dark": "#123",
+  "navigation_color": "#112233",
+  "navigation_color_dark": "#11223344",
+  "icons": [{
+    "src": "icon.png",
+    "sizes": "192x192",
+    "type": "image/png",
+    "purpose": "any maskable"
+  }]
+}

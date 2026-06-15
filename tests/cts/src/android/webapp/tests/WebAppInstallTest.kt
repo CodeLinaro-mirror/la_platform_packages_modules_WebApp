@@ -285,4 +285,28 @@ class WebAppInstallTest : WebAppTestBase() {
             true,
         )
     }
+
+    @Test
+    @ApiTest(apis = ["android.content.pm.webapp.WebAppManager#install"])
+    fun testInstallWebApp_CssColor() {
+        installWebApp(
+            "PWA CSS Color",
+            "manifest_css_color.json",
+            WebAppInstallRequest.RESULT_SUCCESS,
+            TEST_PWA_TEXT,
+            true,
+        )
+    }
+
+    @Test
+    @ApiTest(apis = ["android.content.pm.webapp.WebAppManager#install"])
+    fun testInstallWebApp_InvalidColor() {
+        installWebApp(
+            "PWA Invalid Color",
+            "manifest_invalid_color.json",
+            WebAppInstallRequest.RESULT_SUCCESS,
+            TEST_PWA_TEXT,
+            true,
+        )
+    }
 }
