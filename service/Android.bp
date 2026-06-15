@@ -30,12 +30,20 @@ java_stats_log_library {
     apex_available: ["com.android.webapp"],
 }
 
-android_library {
-    name: "WebAppServiceLib",
+android_app {
+    // This mainline SDK will be enabled using RELEASE_WEBAPP_MODULE flag
+    enabled: select(release_flag("RELEASE_WEBAPP_MODULE"), {
+        true: true,
+        false: false,
+    }),
+
+    name: "WebAppService",
     srcs: [
         "java/**/*.kt",
     ],
     resource_dirs: ["res"],
+    manifest: "AndroidManifest.xml",
+
     sdk_version: "module_current",
     min_sdk_version: "36",
 
@@ -66,22 +74,6 @@ android_library {
     ],
 
     flags_packages: ["com.android.webapp.flags-aconfig"],
-    apex_available: ["com.android.webapp"],
-}
-
-android_app {
-    // This mainline SDK will be enabled using RELEASE_WEBAPP_MODULE flag
-    enabled: select(release_flag("RELEASE_WEBAPP_MODULE"), {
-        true: true,
-        false: false,
-    }),
-
-    name: "WebAppService",
-    static_libs: ["WebAppServiceLib"],
-    manifest: "AndroidManifest.xml",
-
-    sdk_version: "module_current",
-    min_sdk_version: "36",
 
     // This app requires several privileged permissions
     privileged: true,
