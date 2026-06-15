@@ -752,11 +752,36 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
                     Log.i(TAG, "Using fallback displayMode: $DEFAULT_DISPLAY_MODE")
                     DEFAULT_DISPLAY_MODE
                 }
-        val backgroundColor = validateColor(manifest.backgroundColor, DEFAULT_BACKGROUND_COLOR, "backgroundColor")
-        val themeColor = validateColor(manifest.themeColor, DEFAULT_THEME_COLOR, "themeColor")
-        val themeColorDark = validateColor(manifest.themeColorDark, DEFAULT_THEME_COLOR_DARK, "themeColorDark")
-        val navigationColor = validateColor(manifest.navigationColor, DEFAULT_NAVIGATION_COLOR, "navigationColor")
-        val navigationColorDark = validateColor(manifest.navigationColorDark, DEFAULT_NAVIGATION_COLOR_DARK, "navigationColorDark")
+        val backgroundColor =
+            manifest.backgroundColor
+                ?: run {
+                    Log.i(TAG, "Using fallback backgroundColor: $DEFAULT_BACKGROUND_COLOR")
+                    DEFAULT_BACKGROUND_COLOR
+                }
+        val themeColor =
+            manifest.themeColor
+                ?: run {
+                    Log.i(TAG, "Using fallback themeColor: $DEFAULT_THEME_COLOR")
+                    DEFAULT_THEME_COLOR
+                }
+        val themeColorDark =
+            manifest.themeColorDark
+                ?: run {
+                    Log.i(TAG, "Using fallback themeColorDark: $DEFAULT_THEME_COLOR_DARK")
+                    DEFAULT_THEME_COLOR_DARK
+                }
+        val navigationColor =
+            manifest.navigationColor
+                ?: run {
+                    Log.i(TAG, "Using fallback navigationColor: $DEFAULT_NAVIGATION_COLOR")
+                    DEFAULT_NAVIGATION_COLOR
+                }
+        val navigationColorDark =
+            manifest.navigationColorDark
+                ?: run {
+                    Log.i(TAG, "Using fallback navigationColorDark: $DEFAULT_NAVIGATION_COLOR_DARK")
+                    DEFAULT_NAVIGATION_COLOR_DARK
+                }
         val orientation =
             manifest.orientation
                 ?: run {
@@ -792,21 +817,6 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
             launchingBrowser = xmlAttributeEscaper.escape(request.callingPackage),
             launchingBrowserName = xmlAttributeEscaper.escape(request.callingAppName.toString()),
         )
-    }
-
-    private fun validateColor(color: String?, fallback: String, colorName: String): String {
-        if (color == null) {
-            Log.i(TAG, "Using fallback $colorName: $fallback (original was null)")
-            return fallback
-        }
-
-        val parsed = ColorParser.parseColor(color)
-        if (parsed != null) {
-            return parsed
-        }
-
-        Log.w(TAG, "Using fallback $colorName: $fallback (original '$color' is invalid)")
-        return fallback
     }
 
     // TODO(b/448503528): Use origin and manifest ID after parsing the manifest
