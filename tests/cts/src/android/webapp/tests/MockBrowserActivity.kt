@@ -17,34 +17,34 @@
 package android.webapp.tests
 
 import android.app.Activity
-import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.browser.customtabs.CustomTabsService
 import androidx.browser.customtabs.CustomTabsSessionToken
 
 class MockBrowserActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
         val url = intent?.data
         if (url != null) {
-            val forwardIntent = Intent(Intent.ACTION_VIEW, url).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            val resolved = packageManager.queryIntentActivities(forwardIntent, 0)
-            for (info in resolved) {
-                val pkg = info.activityInfo.packageName
-                if (pkg != packageName) {
-                    forwardIntent.setPackage(pkg)
-                    break
+            val webView =
+                WebView(this).apply {
+                    settings.javaScriptEnabled = true
+                    settings.domStorageEnabled = true
+                    webViewClient = WebViewClient()
+                    loadUrl(url.toString())
                 }
+            val container = android.widget.FrameLayout(this).apply {
+                fitsSystemWindows = true
+                addView(webView)
             }
-            if (forwardIntent.getPackage() == null) {
-                throw IllegalStateException("No third-party browser found on device to host WebApp session")
-            }
-            startActivity(forwardIntent)
+            setContentView(container)
+        } else {
+            finish()
         }
-        finish()
     }
 }
 
