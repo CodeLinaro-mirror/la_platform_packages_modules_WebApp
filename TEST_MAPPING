@@ -2,6 +2,9 @@
   "presubmit": [
     {
       "name": "MtsWebAppTestCases"
+    },
+    {
+      "name": "WebAppServiceTests"
     }
   ],
   "mainline-presubmit": [
@@ -12,6 +15,9 @@
   "webapp-mainline-presubmit": [
     {
       "name": "MtsWebAppTestCases"
+    },
+    {
+      "name": "WebAppServiceTests"
     }
   ]
 }
