@@ -309,4 +309,26 @@ class WebAppInstallTest : WebAppTestBase() {
             true,
         )
     }
+
+    @Test
+    @ApiTest(apis = ["android.content.pm.webapp.WebAppManager#install"])
+    fun testInstallWebApp_Bom() {
+        val manifestContent =
+            context.assets.open("manifest.json").bufferedReader().use { it.readText() }
+        // Use ISO-8859-1 representation of UTF-8 BOM bytes (EF BB BF) because CtsTestServer
+        // StringEntity defaults to ISO-8859-1 encoding. If we use \uFEFF, it gets encoded
+        // as '?' (0x3F) which fails manifest parsing in the service.
+        val manifestWithBom = "\u00EF\u00BB\u00BF" + manifestContent
+
+        testServer.setResponse("manifest_bom.json", manifestWithBom, null)
+        val manifestUrl = testServer.baseUri + "/assets/manifest_bom.json"
+
+        installWebAppWithUrl(
+            "PWA BOM",
+            manifestUrl,
+            WebAppInstallRequest.RESULT_SUCCESS,
+            TEST_PWA_TEXT,
+            true,
+        )
+    }
 }
