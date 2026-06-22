@@ -24,6 +24,7 @@ import android.security.keystore.KeyProperties
 import android.util.Log
 import com.android.apksig.ApkSigner
 import com.android.apksig.KeyConfig
+import com.android.internal.annotations.VisibleForTesting
 import java.io.File
 import java.math.BigInteger
 import java.security.KeyPairGenerator
@@ -34,7 +35,8 @@ import javax.security.auth.x500.X500Principal
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-class ApkKeyStore {
+@VisibleForTesting
+open class ApkKeyStore {
 
     // Use Android Key Store
     private val keyStore: KeyStore by lazy {
@@ -43,7 +45,8 @@ class ApkKeyStore {
 
     private val mutex = Mutex()
 
-    private suspend fun getKeyEntry(): KeyStore.PrivateKeyEntry? {
+    @VisibleForTesting
+    protected open suspend fun getKeyEntry(): KeyStore.PrivateKeyEntry? {
         return mutex.withLock {
             try {
                 keyStore.getEntry(KEY_ALIAS, null) as? KeyStore.PrivateKeyEntry
@@ -239,3 +242,4 @@ class ApkKeyStore {
         private const val CERT_COMMON_NAME = "WebApp-SelfSigned"
     }
 }
+

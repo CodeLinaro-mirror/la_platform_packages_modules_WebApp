@@ -38,6 +38,20 @@ android_test {
         "androidx.test.ext.junit",
         "androidx.test.rules",
         "truth",
+        "mockito-kotlin2",
+        "mockito-target-minus-junit4",
+    ],
+    libs: [
+        "framework-webapp.stubs.module_lib",
+    ],
+    java_resources: [
+        ":WebAppServiceTestHelperApp",
     ],
     test_suites: ["general-tests"],
+}
+
+android_test_helper_app {
+    name: "WebAppServiceTestHelperApp",
+    manifest: "helper_app/AndroidManifest.xml",
+    min_sdk_version: "24",
 }
