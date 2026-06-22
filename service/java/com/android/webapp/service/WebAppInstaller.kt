@@ -660,7 +660,11 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
                 return null
             }
 
-            val response = connection.getInputStream().bufferedReader().use { it.readText() }
+            var response = connection.getInputStream().bufferedReader().use { it.readText() }
+            // Strip UTF-8 BOM if present, as kotlinx.serialization does not support it at offset 0.
+            if (response.startsWith("\ufeff")) {
+                response = response.substring(1)
+            }
             val json = Json {
                 allowComments = true
                 allowTrailingComma = true

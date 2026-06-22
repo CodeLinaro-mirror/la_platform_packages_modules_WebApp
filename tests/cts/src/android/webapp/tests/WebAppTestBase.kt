@@ -114,9 +114,24 @@ abstract class WebAppTestBase {
         expectedTextOnPage: String,
         expectSuccessUi: Boolean,
     ) {
+        installWebAppWithUrl(
+            appName,
+            testServer.getAssetUrl(manifestPath),
+            expectedResult,
+            expectedTextOnPage,
+            expectSuccessUi,
+        )
+    }
+
+    protected fun installWebAppWithUrl(
+        appName: String,
+        manifestUrl: String,
+        expectedResult: Int,
+        expectedTextOnPage: String,
+        expectSuccessUi: Boolean,
+    ) {
         assertThat(webAppManager).isNotNull()
 
-        val manifestUrl = testServer.getAssetUrl(manifestPath)
         val request = WebAppInstallRequest.Builder(appName, manifestUrl).build()
 
         val latch = CountDownLatch(1)
