@@ -26,10 +26,12 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Until
 import com.android.compatibility.common.util.ApiTest
 import com.android.compatibility.common.util.SystemUtil
+import com.android.webapp.flags.Flags
 import com.google.common.truth.Truth.assertThat
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import org.junit.Assume.assumeFalse
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -166,6 +168,8 @@ class WebAppInstallTest : WebAppTestBase() {
     @Test
     @ApiTest(apis = ["android.content.pm.webapp.WebAppManager#install"])
     fun testInstallWebApp_Unavailable() {
+        assumeFalse(Flags.enableWebAppServiceByDefault())
+
         SystemUtil.runShellCommand("settings put global enable_webapp_minter 0")
         try {
             installWebApp(

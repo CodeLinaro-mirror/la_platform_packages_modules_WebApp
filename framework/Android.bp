@@ -53,9 +53,9 @@ java_sdk_library {
     ],
     static_libs: [
         "framework-webapp-aidl-java",
+        "com.android.webapp.flags-aconfig-exported-java",
     ],
     libs: [
-        "com.android.webapp.flags-aconfig-exported-java",
         "framework-annotations-lib",
     ],
     defaults: ["framework-module-defaults"],
