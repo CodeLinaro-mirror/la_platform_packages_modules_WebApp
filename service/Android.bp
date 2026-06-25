@@ -54,7 +54,6 @@ android_library {
         "androidx.core_core",
         "androidx.lifecycle_lifecycle-service",
         "apksig",
-        "com.android.webapp.flags-aconfig-java",
         "guava",
         "jmustache",
         "kotlin-stdlib",
@@ -68,6 +67,7 @@ android_library {
     libs: [
         "framework-annotations-lib",
         "framework-webapp-aidl-java",
+        "com.android.webapp.flags-aconfig-java",
         "framework-webapp.stubs.module_lib",
     ],
 

@@ -21,6 +21,7 @@ import android.content.pm.webapp.WebAppManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.compatibility.common.util.ApiTest
 import com.android.compatibility.common.util.SystemUtil
+import com.android.webapp.flags.Flags
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -50,6 +51,10 @@ class WebAppManagerTest : WebAppTestBase() {
 
         // Disable developer option
         SystemUtil.runShellCommand("settings put global enable_webapp_minter 0")
-        assertThat(webAppService.isAvailable).isFalse()
+        if (Flags.enableWebAppServiceByDefault()) {
+            assertThat(webAppService.isAvailable).isTrue()
+        } else {
+            assertThat(webAppService.isAvailable).isFalse()
+        }
     }
 }

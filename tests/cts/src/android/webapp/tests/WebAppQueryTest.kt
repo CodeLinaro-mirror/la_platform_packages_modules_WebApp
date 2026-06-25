@@ -23,10 +23,12 @@ import android.content.pm.webapp.WebAppQueryRequest
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.compatibility.common.util.ApiTest
 import com.android.compatibility.common.util.SystemUtil
+import com.android.webapp.flags.Flags
 import com.google.common.truth.Truth.assertThat
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import org.junit.Assume.assumeFalse
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -98,6 +100,8 @@ class WebAppQueryTest : WebAppTestBase() {
     @Test
     @ApiTest(apis = ["android.content.pm.webapp.WebAppManager#query"])
     fun testQuery_ServiceUnavailable_ReturnsUnavailable() {
+        assumeFalse(Flags.enableWebAppServiceByDefault())
+
         SystemUtil.runShellCommand("settings put global enable_webapp_minter 0")
         try {
             assertThat(queryWebApp(INELIGIBLE_TEST_APP))
