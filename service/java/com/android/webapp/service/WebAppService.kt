@@ -30,6 +30,7 @@ import androidx.lifecycle.lifecycleScope
 import com.android.webapp.IWebAppInstallCallback
 import com.android.webapp.IWebAppQueryCallback
 import com.android.webapp.IWebAppService
+import com.android.webapp.flags.Flags
 import com.android.webapp.service.model.InstallRequest
 import kotlin.system.exitProcess
 import kotlin.time.Duration.Companion.seconds
@@ -218,6 +219,9 @@ class WebAppService : LifecycleService() {
     }
 
     private fun isMinterEnabled(): Boolean {
+        if (Flags.enableWebAppServiceByDefault()) {
+            return true
+        }
         return Settings.Global.getInt(contentResolver, "enable_webapp_minter", 0) == 1
     }
 
