@@ -224,6 +224,18 @@ class WebAppInstallTest : WebAppTestBase() {
         )
     }
 
+    @Test
+    @ApiTest(apis = ["android.content.pm.webapp.WebAppManager#install"])
+    fun testInstallWebApp_IconMaskableOnly() {
+        installWebApp(
+            "PWA Maskable Only",
+            "manifest_maskable_only.json",
+            WebAppInstallRequest.RESULT_SUCCESS,
+            TEST_PWA_TEXT,
+            true,
+        )
+    }
+
     /**
      * ICO icons are not officially supported (see
      * https://developer.android.com/media/platform/supported-formats#image-formats), but they seem
