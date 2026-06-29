@@ -832,6 +832,7 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
 
         // The icon to display in confirmation dialog and install notifications
         var appIcon: Bitmap? = null
+        var fallbackMaskableFile: File? = null
 
         var anySuccess = false
         for (icon in icons) {
@@ -851,13 +852,12 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
                 }
 
                 if (icon.purpose.any { it.equals("maskable", ignoreCase = true) }) {
-                    if (
-                        downloadAndConvertIcon(
-                            icon.src,
-                            File(destDir, "ic_launcher_foreground.png"),
-                        )
-                    ) {
+                    val destFile = File(destDir, "ic_launcher_foreground.png")
+                    if (downloadAndConvertIcon(icon.src, destFile)) {
                         anySuccess = true
+                        if (fallbackMaskableFile == null) {
+                            fallbackMaskableFile = destFile
+                        }
                     }
                 }
 
@@ -875,6 +875,9 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
                     }
                 }
             }
+        }
+        if (appIcon == null && fallbackMaskableFile != null) {
+            appIcon = decodeSampledBitmapFromFile(fallbackMaskableFile, MAX_DISPLAY_APP_ICON_SIZE)
         }
         return Pair(anySuccess, appIcon)
     }
