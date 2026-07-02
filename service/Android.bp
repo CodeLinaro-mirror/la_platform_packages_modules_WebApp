@@ -22,7 +22,7 @@ java_stats_log_library {
     package_name: "com.android.webapp.service",
     class_name: "WebappStatsLog",
     sdk_version: "module_current",
-    min_sdk_version: "36",
+    min_sdk_version: "37",
     libs: [
         // To add StatsLog as a dependency of the generated file.
         "framework-statsd.stubs.module_lib",
@@ -43,7 +43,7 @@ android_library {
     ],
     resource_dirs: ["res"],
     sdk_version: "module_current",
-    min_sdk_version: "36",
+    min_sdk_version: "37",
 
     static_libs: [
         "androidx.activity_activity-compose",
@@ -87,7 +87,7 @@ android_app {
     manifest: "AndroidManifest.xml",
 
     sdk_version: "module_current",
-    min_sdk_version: "36",
+    min_sdk_version: "37",
 
     // This app requires several privileged permissions
     privileged: true,

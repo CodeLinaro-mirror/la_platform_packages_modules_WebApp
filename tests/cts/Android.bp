@@ -29,7 +29,7 @@ android_test {
     name: "MtsWebAppTestCases",
     defaults: ["cts_defaults"],
 
-    min_sdk_version: "36",
+    min_sdk_version: "37",
     sdk_version: "test_current",
     compile_multilib: "both",
 
