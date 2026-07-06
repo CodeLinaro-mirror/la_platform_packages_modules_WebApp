@@ -44,6 +44,7 @@ android_test {
     libs: [
         "framework-webapp.stubs.module_lib",
     ],
+    java_resource_dirs: ["resources"],
     java_resources: [
         ":WebAppServiceTestHelperApp",
     ],

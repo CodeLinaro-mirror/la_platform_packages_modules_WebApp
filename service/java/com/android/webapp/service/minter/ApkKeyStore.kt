@@ -238,7 +238,8 @@ open class ApkKeyStore {
 
     companion object {
         private const val TAG = "ApkKeyStore"
-        private const val KEY_ALIAS = "webapp-key"
+        @VisibleForTesting
+        const val KEY_ALIAS = "webapp-key"
         private const val CERT_COMMON_NAME = "WebApp-SelfSigned"
     }
 }
