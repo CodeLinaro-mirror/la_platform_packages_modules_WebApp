@@ -28,9 +28,9 @@ import kotlin.coroutines.resume
  * in [WebAppInstaller].
  */
 class PackageManagerReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context?, intent: Intent?) {
-        val sessionId = intent?.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1)
-        if (sessionId == null || sessionId == -1) {
+    override fun onReceive(context: Context?, intent: Intent) {
+        val sessionId = intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1)
+        if (sessionId == -1) {
             Log.e(TAG, "Failed to get session ID")
             return
         }
