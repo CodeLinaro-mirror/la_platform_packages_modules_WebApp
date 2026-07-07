@@ -1,0 +1,21 @@
+{
+  "name": "Multi Icon App",
+  "start_url": "/index.html",
+  "icons": [
+    {
+      "src": "/icon.png",
+      "sizes": "192x192",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon.png",
+      "sizes": "192x192",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icon.png",
+      "sizes": "192x192",
+      "purpose": "monochrome"
+    }
+  ]
+}

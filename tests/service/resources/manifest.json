@@ -1,0 +1,12 @@
+{
+  "name": "Test App",
+  "short_name": "Test",
+  "start_url": "/index.html",
+  "icons": [
+    {
+      "src": "/icon.png",
+      "sizes": "192x192",
+      "purpose": "any maskable"
+    }
+  ]
+}
