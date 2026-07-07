@@ -31,7 +31,7 @@ android_test {
         "src/**/*.kt",
     ],
     sdk_version: "module_current",
-    min_sdk_version: "36",
+    min_sdk_version: "37",
     static_libs: [
         "WebAppServiceLib",
         "androidx.test.core",
