@@ -39,10 +39,16 @@ android_test {
         "androidx.test.rules",
         "truth",
         "mockito-kotlin2",
-        "mockito-target-minus-junit4",
+        "mockito-target-inline-minus-junit4",
+        "mockwebserver",
+    ],
+    jni_libs: [
+        "libdexmakerjvmtiagent",
+        "libstaticjvmtiagent",
     ],
     libs: [
         "framework-webapp.stubs.module_lib",
+        "framework-webapp-aidl-java",
     ],
     java_resource_dirs: ["resources"],
     java_resources: [
