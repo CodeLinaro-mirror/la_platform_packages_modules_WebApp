@@ -180,11 +180,46 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
         var apkSizeKb = 0L
         Log.i(TAG, "Start installing $request")
         val notificationId = request.hashCode()
+
+        var currentAppName = request.appName
+        var appIcon: Bitmap? = null
+
+        fun fail(
+            errorMessage: String,
+            reason: Int,
+            result: Int,
+            logMessage: String = errorMessage,
+            exception: Exception? = null,
+        ) {
+            if (exception != null) {
+                Log.e(TAG, logMessage, exception)
+            } else {
+                Log.e(TAG, logMessage)
+            }
+            logInstallResultWithReason(
+                WebappStatsLog.WEBAPP_INSTALLER_APP_INSTALLED__STATUS__INSTALL_STATUS_FAILURE,
+                reason,
+                startTime,
+                apkSizeKb,
+                request,
+            )
+            request.callback.onInstallResult(result, null)
+            updateNotification(
+                type = NotificationType.FAILURE,
+                notificationId = notificationId,
+                callingAppName = request.callingAppName,
+                appName = currentAppName,
+                messageId = R.string.notification_install_failed,
+                errorMessage = errorMessage,
+                largeIcon = appIcon,
+            )
+        }
+
         updateNotification(
             type = NotificationType.IN_PROGRESS,
             notificationId = notificationId,
             callingAppName = request.callingAppName,
-            appName = request.appName,
+            appName = currentAppName,
             messageId = R.string.notification_getting_info,
         )
 
@@ -192,99 +227,50 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
         val manifest =
             fetchAndParseManifest(request.manifestUrl)
                 ?: run {
-                    Log.e(TAG, "Failed to fetch and parse manifest")
-                    logInstallResultWithReason(
-                        WebappStatsLog
-                            .WEBAPP_INSTALLER_APP_INSTALLED__STATUS__INSTALL_STATUS_FAILURE,
-                        WebappStatsLog
-                            .WEBAPP_INSTALLER_APP_INSTALLED__FAILURE_REASON__MANIFEST_FETCH_FAILURE,
-                        startTime,
-                        apkSizeKb,
-                        request,
-                    )
-                    request.callback.onInstallResult(
-                        WebAppInstallRequest.RESULT_NETWORK_ERROR,
-                        null,
-                    )
-                    updateNotification(
-                        type = NotificationType.FAILURE,
-                        notificationId = notificationId,
-                        callingAppName = request.callingAppName,
-                        appName = request.appName,
-                        messageId = R.string.notification_install_failed,
+                    fail(
                         errorMessage = "Failed to fetch and parse manifest",
+                        reason =
+                            WebappStatsLog
+                                .WEBAPP_INSTALLER_APP_INSTALLED__FAILURE_REASON__MANIFEST_FETCH_FAILURE,
+                        result = WebAppInstallRequest.RESULT_NETWORK_ERROR,
                     )
                     return
                 }
         val apkInfo = generateApkInfo(request, manifest)
         val packageName = apkInfo.packageName
-        val appName = apkInfo.appName
+        currentAppName = apkInfo.appName
 
         // TODO: Add fallback to handle the case where icons are not provided in the manifest.
         if (apkInfo.icons.isEmpty()) {
-            Log.e(TAG, "No icons found in the manifest")
-            logInstallResultWithReason(
-                WebappStatsLog.WEBAPP_INSTALLER_APP_INSTALLED__STATUS__INSTALL_STATUS_FAILURE,
-                WebappStatsLog
-                    .WEBAPP_INSTALLER_APP_INSTALLED__FAILURE_REASON__MANIFEST_PARSE_FAILURE,
-                startTime,
-                apkSizeKb,
-                request,
-            )
-            request.callback.onInstallResult(WebAppInstallRequest.RESULT_INVALID_ARGUMENTS, null)
-            updateNotification(
-                type = NotificationType.FAILURE,
-                notificationId = notificationId,
-                callingAppName = request.callingAppName,
-                appName = appName,
-                messageId = R.string.notification_install_failed,
+            fail(
                 errorMessage = "No icons found in the manifest",
+                reason =
+                    WebappStatsLog
+                        .WEBAPP_INSTALLER_APP_INSTALLED__FAILURE_REASON__MANIFEST_PARSE_FAILURE,
+                result = WebAppInstallRequest.RESULT_INVALID_ARGUMENTS,
             )
             return
         }
 
         val workingDir = File(context.cacheDir, packageName)
-        var appIcon: Bitmap? = null
         try {
             if (workingDir.exists() && !workingDir.deleteRecursively()) {
-                Log.e(TAG, "Failed to delete existing working directory")
-                logInstallResultWithReason(
-                    WebappStatsLog.WEBAPP_INSTALLER_APP_INSTALLED__STATUS__INSTALL_STATUS_FAILURE,
-                    WebappStatsLog
-                        .WEBAPP_INSTALLER_APP_INSTALLED__FAILURE_REASON__WORKING_DIR_DELETION_FAILURE,
-                    startTime,
-                    apkSizeKb,
-                    request,
-                )
-                request.callback.onInstallResult(WebAppInstallRequest.RESULT_INTERNAL_ERROR, null)
-                updateNotification(
-                    type = NotificationType.FAILURE,
-                    notificationId = notificationId,
-                    callingAppName = request.callingAppName,
-                    appName = appName,
-                    messageId = R.string.notification_install_failed,
+                fail(
                     errorMessage = "Failed to delete existing working directory",
+                    reason =
+                        WebappStatsLog
+                            .WEBAPP_INSTALLER_APP_INSTALLED__FAILURE_REASON__WORKING_DIR_DELETION_FAILURE,
+                    result = WebAppInstallRequest.RESULT_INTERNAL_ERROR,
                 )
                 return
             }
             if (!workingDir.mkdirs()) {
-                Log.e(TAG, "Failed to create working directory")
-                logInstallResultWithReason(
-                    WebappStatsLog.WEBAPP_INSTALLER_APP_INSTALLED__STATUS__INSTALL_STATUS_FAILURE,
-                    WebappStatsLog
-                        .WEBAPP_INSTALLER_APP_INSTALLED__FAILURE_REASON__WORKING_DIR_CREATION_FAILURE,
-                    startTime,
-                    apkSizeKb,
-                    request,
-                )
-                request.callback.onInstallResult(WebAppInstallRequest.RESULT_INTERNAL_ERROR, null)
-                updateNotification(
-                    type = NotificationType.FAILURE,
-                    notificationId = notificationId,
-                    callingAppName = request.callingAppName,
-                    appName = appName,
-                    messageId = R.string.notification_install_failed,
+                fail(
                     errorMessage = "Failed to create working directory",
+                    reason =
+                        WebappStatsLog
+                            .WEBAPP_INSTALLER_APP_INSTALLED__FAILURE_REASON__WORKING_DIR_CREATION_FAILURE,
+                    result = WebAppInstallRequest.RESULT_INTERNAL_ERROR,
                 )
                 return
             }
@@ -294,23 +280,12 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
             if (!downloadIconsResult.first || appIcon == null) {
                 // TODO: Add fallback to handle the case where icons are not downloaded
                 // successfully.
-                Log.e(TAG, "Failed to download icons")
-                logInstallResultWithReason(
-                    WebappStatsLog.WEBAPP_INSTALLER_APP_INSTALLED__STATUS__INSTALL_STATUS_FAILURE,
-                    WebappStatsLog
-                        .WEBAPP_INSTALLER_APP_INSTALLED__FAILURE_REASON__ICON_DOWNLOAD_FAILURE,
-                    startTime,
-                    apkSizeKb,
-                    request,
-                )
-                request.callback.onInstallResult(WebAppInstallRequest.RESULT_NETWORK_ERROR, null)
-                updateNotification(
-                    type = NotificationType.FAILURE,
-                    notificationId = notificationId,
-                    callingAppName = request.callingAppName,
-                    appName = appName,
-                    messageId = R.string.notification_install_failed,
+                fail(
                     errorMessage = "Failed to download icons",
+                    reason =
+                        WebappStatsLog
+                            .WEBAPP_INSTALLER_APP_INSTALLED__FAILURE_REASON__ICON_DOWNLOAD_FAILURE,
+                    result = WebAppInstallRequest.RESULT_NETWORK_ERROR,
                 )
                 return
             }
@@ -319,7 +294,7 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
                 type = NotificationType.IN_PROGRESS,
                 notificationId = notificationId,
                 callingAppName = request.callingAppName,
-                appName = appName,
+                appName = currentAppName,
                 messageId = R.string.notification_installing,
                 largeIcon = appIcon,
             )
@@ -340,7 +315,7 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
                     type = NotificationType.FAILURE,
                     notificationId = notificationId,
                     callingAppName = request.callingAppName,
-                    appName = appName,
+                    appName = currentAppName,
                     messageId = R.string.notification_cancelled,
                     largeIcon = appIcon,
                 )
@@ -350,28 +325,12 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
             val signedApk =
                 ApkMinter(keyStore, workingDir, apkInfo).mintApk()
                     ?: run {
-                        Log.e(TAG, "Failed to mint APK")
-                        logInstallResultWithReason(
-                            WebappStatsLog
-                                .WEBAPP_INSTALLER_APP_INSTALLED__STATUS__INSTALL_STATUS_FAILURE,
-                            WebappStatsLog
-                                .WEBAPP_INSTALLER_APP_INSTALLED__FAILURE_REASON__APK_MINTING_FAILURE,
-                            startTime,
-                            apkSizeKb,
-                            request,
-                        )
-                        request.callback.onInstallResult(
-                            WebAppInstallRequest.RESULT_INTERNAL_ERROR,
-                            null,
-                        )
-                        updateNotification(
-                            type = NotificationType.FAILURE,
-                            notificationId = notificationId,
-                            callingAppName = request.callingAppName,
-                            appName = appName,
-                            messageId = R.string.notification_install_failed,
-                            largeIcon = appIcon,
+                        fail(
                             errorMessage = "Failed to mint APK",
+                            reason =
+                                WebappStatsLog
+                                    .WEBAPP_INSTALLER_APP_INSTALLED__FAILURE_REASON__APK_MINTING_FAILURE,
+                            result = WebAppInstallRequest.RESULT_INTERNAL_ERROR,
                         )
                         return
                     }
@@ -383,28 +342,14 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
                     installApk(signedApk, packageName, request)
                 }
                     ?: run {
-                        Log.e(TAG, "Timed out waiting for package manager to install $packageName")
-                        logInstallResultWithReason(
-                            WebappStatsLog
-                                .WEBAPP_INSTALLER_APP_INSTALLED__STATUS__INSTALL_STATUS_FAILURE,
-                            WebappStatsLog
-                                .WEBAPP_INSTALLER_APP_INSTALLED__FAILURE_REASON__PACKAGE_MANAGER_FAILURE,
-                            startTime,
-                            apkSizeKb,
-                            request,
-                        )
-                        request.callback.onInstallResult(
-                            WebAppInstallRequest.RESULT_INTERNAL_ERROR,
-                            null,
-                        )
-                        updateNotification(
-                            type = NotificationType.FAILURE,
-                            notificationId = notificationId,
-                            callingAppName = request.callingAppName,
-                            appName = appName,
-                            messageId = R.string.notification_install_failed,
-                            largeIcon = appIcon,
+                        fail(
                             errorMessage = "Timed out waiting for package manager",
+                            reason =
+                                WebappStatsLog
+                                    .WEBAPP_INSTALLER_APP_INSTALLED__FAILURE_REASON__PACKAGE_MANAGER_FAILURE,
+                            result = WebAppInstallRequest.RESULT_INTERNAL_ERROR,
+                            logMessage =
+                                "Timed out waiting for package manager to install $packageName",
                         )
                         return
                     }
@@ -412,51 +357,26 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
             val errorMessage = installResult.second
 
             if (statusCode != PackageInstaller.STATUS_SUCCESS) {
-                Log.e(TAG, "Failed to install APK: $statusCode\nError message: $errorMessage")
-                logInstallResultWithReason(
-                    WebappStatsLog.WEBAPP_INSTALLER_APP_INSTALLED__STATUS__INSTALL_STATUS_FAILURE,
-                    WebappStatsLog
-                        .WEBAPP_INSTALLER_APP_INSTALLED__FAILURE_REASON__APK_INSTALL_FAILURE,
-                    startTime,
-                    apkSizeKb,
-                    request,
-                )
-                request.callback.onInstallResult(
-                    if (statusCode == PackageInstaller.STATUS_FAILURE_BLOCKED)
-                        WebAppInstallRequest.RESULT_SECURITY_ERROR
-                    else WebAppInstallRequest.RESULT_INTERNAL_ERROR,
-                    null,
-                )
-                updateNotification(
-                    type = NotificationType.FAILURE,
-                    notificationId = notificationId,
-                    callingAppName = request.callingAppName,
-                    appName = appName,
-                    messageId = R.string.notification_install_failed,
-                    largeIcon = appIcon,
-                    errorMessage =
-                        "Failed to install APK: $statusCode\nError message: $errorMessage",
+                fail(
+                    errorMessage = "Failed to install APK: $statusCode\nError message: $errorMessage",
+                    reason =
+                        WebappStatsLog
+                            .WEBAPP_INSTALLER_APP_INSTALLED__FAILURE_REASON__APK_INSTALL_FAILURE,
+                    result =
+                        if (statusCode == PackageInstaller.STATUS_FAILURE_BLOCKED)
+                            WebAppInstallRequest.RESULT_SECURITY_ERROR
+                        else WebAppInstallRequest.RESULT_INTERNAL_ERROR,
                 )
                 return
             }
         } catch (e: Exception) {
-            Log.e(TAG, "Failed to mint and install APK", e)
-            logInstallResultWithReason(
-                WebappStatsLog.WEBAPP_INSTALLER_APP_INSTALLED__STATUS__INSTALL_STATUS_FAILURE,
-                WebappStatsLog.WEBAPP_INSTALLER_APP_INSTALLED__FAILURE_REASON__APK_MINTING_FAILURE,
-                startTime,
-                apkSizeKb,
-                request,
-            )
-            request.callback.onInstallResult(WebAppInstallRequest.RESULT_INTERNAL_ERROR, null)
-            updateNotification(
-                type = NotificationType.FAILURE,
-                notificationId = notificationId,
-                callingAppName = request.callingAppName,
-                appName = appName,
-                messageId = R.string.notification_install_failed,
-                largeIcon = appIcon,
+            fail(
                 errorMessage = "Failed to mint and install APK",
+                reason =
+                    WebappStatsLog
+                        .WEBAPP_INSTALLER_APP_INSTALLED__FAILURE_REASON__APK_MINTING_FAILURE,
+                result = WebAppInstallRequest.RESULT_INTERNAL_ERROR,
+                exception = e,
             )
             return
         } finally {
@@ -477,7 +397,7 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
             type = NotificationType.SUCCESS,
             notificationId = notificationId,
             callingAppName = request.callingAppName,
-            appName = appName,
+            appName = currentAppName,
             messageId = R.string.notification_installed,
             largeIcon = appIcon,
             packageName = packageName,
@@ -756,11 +676,19 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
                     Log.i(TAG, "Using fallback displayMode: $DEFAULT_DISPLAY_MODE")
                     DEFAULT_DISPLAY_MODE
                 }
-        val backgroundColor = validateColor(manifest.backgroundColor, DEFAULT_BACKGROUND_COLOR, "backgroundColor")
+        val backgroundColor =
+            validateColor(manifest.backgroundColor, DEFAULT_BACKGROUND_COLOR, "backgroundColor")
         val themeColor = validateColor(manifest.themeColor, DEFAULT_THEME_COLOR, "themeColor")
-        val themeColorDark = validateColor(manifest.themeColorDark, DEFAULT_THEME_COLOR_DARK, "themeColorDark")
-        val navigationColor = validateColor(manifest.navigationColor, DEFAULT_NAVIGATION_COLOR, "navigationColor")
-        val navigationColorDark = validateColor(manifest.navigationColorDark, DEFAULT_NAVIGATION_COLOR_DARK, "navigationColorDark")
+        val themeColorDark =
+            validateColor(manifest.themeColorDark, DEFAULT_THEME_COLOR_DARK, "themeColorDark")
+        val navigationColor =
+            validateColor(manifest.navigationColor, DEFAULT_NAVIGATION_COLOR, "navigationColor")
+        val navigationColorDark =
+            validateColor(
+                manifest.navigationColorDark,
+                DEFAULT_NAVIGATION_COLOR_DARK,
+                "navigationColorDark",
+            )
         val orientation =
             manifest.orientation
                 ?: run {
