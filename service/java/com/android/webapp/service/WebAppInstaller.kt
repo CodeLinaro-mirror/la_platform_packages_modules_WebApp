@@ -38,6 +38,7 @@ import com.android.webapp.service.minter.ApkInfo
 import com.android.webapp.service.minter.ApkKeyStore
 import com.android.webapp.service.minter.ApkMinter
 import com.android.webapp.service.minter.ManifestIcon
+import com.android.webapp.service.minter.MonogramIconGenerator
 import com.android.webapp.service.model.InstallRequest
 import com.android.webapp.service.model.PwaManifest
 import com.android.webapp.service.view.InstallConfirmActivity
@@ -240,18 +241,6 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
         val packageName = apkInfo.packageName
         currentAppName = apkInfo.appName
 
-        // TODO: Add fallback to handle the case where icons are not provided in the manifest.
-        if (apkInfo.icons.isEmpty()) {
-            fail(
-                errorMessage = "No icons found in the manifest",
-                reason =
-                    WebappStatsLog
-                        .WEBAPP_INSTALLER_APP_INSTALLED__FAILURE_REASON__MANIFEST_PARSE_FAILURE,
-                result = WebAppInstallRequest.RESULT_INVALID_ARGUMENTS,
-            )
-            return
-        }
-
         val workingDir = File(context.cacheDir, packageName)
         try {
             if (workingDir.exists() && !workingDir.deleteRecursively()) {
@@ -275,20 +264,34 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
                 return
             }
 
-            val downloadIconsResult = downloadIcons(apkInfo.icons, workingDir)
-            appIcon = downloadIconsResult.second
-            if (!downloadIconsResult.first || appIcon == null) {
-                // TODO: Add fallback to handle the case where icons are not downloaded
-                // successfully.
-                fail(
-                    errorMessage = "Failed to download icons",
-                    reason =
-                        WebappStatsLog
-                            .WEBAPP_INSTALLER_APP_INSTALLED__FAILURE_REASON__ICON_DOWNLOAD_FAILURE,
-                    result = WebAppInstallRequest.RESULT_NETWORK_ERROR,
-                )
-                return
-            }
+            val (downloadSuccess, downloadedIcon) = downloadIcons(apkInfo.icons, workingDir)
+            val finalIcon =
+                if (downloadSuccess && downloadedIcon != null) {
+                    downloadedIcon
+                } else {
+                    // TODO(b/532515634): add a new atom for logging icon generation here
+                    Log.i(
+                        TAG,
+                        "Manifest icons missing or failed to download; synthesizing fallback monogram icon",
+                    )
+
+                    when (
+                        val result = generateAndSaveFallbackIcons(request.manifestUrl, workingDir)
+                    ) {
+                        is FallbackIconResult.Success -> result.dialogIcon
+                        is FallbackIconResult.Failure -> {
+                            fail(
+                                errorMessage = "Failed to generate fallback icon",
+                                reason =
+                                    WebappStatsLog
+                                        .WEBAPP_INSTALLER_APP_INSTALLED__FAILURE_REASON__ICON_GENERATION_FAILURE,
+                                result = WebAppInstallRequest.RESULT_INTERNAL_ERROR,
+                            )
+                            return
+                        }
+                    }
+                }
+            appIcon = finalIcon
 
             updateNotification(
                 type = NotificationType.IN_PROGRESS,
@@ -299,7 +302,7 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
                 largeIcon = appIcon,
             )
 
-            if (!waitForUserConfirm(request, apkInfo, appIcon, manifest.description)) {
+            if (!waitForUserConfirm(request, apkInfo, finalIcon, manifest.description)) {
                 Log.w(TAG, "User cancelled installation")
                 logInstallResult(
                     WebappStatsLog.WEBAPP_INSTALLER_APP_INSTALLED__STATUS__INSTALL_STATUS_CANCELLED,
@@ -810,6 +813,48 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
         return Pair(anySuccess, appIcon)
     }
 
+    private sealed interface FallbackIconResult {
+        data class Success(val dialogIcon: Bitmap) : FallbackIconResult
+
+        object Failure : FallbackIconResult
+    }
+
+    private fun generateAndSaveFallbackIcons(
+        manifestUrl: String,
+        workingDir: File,
+    ): FallbackIconResult {
+        try {
+            val iconsDir = File(workingDir, "icons")
+            if (!iconsDir.exists() && !iconsDir.mkdirs()) {
+                Log.e(TAG, "Failed to create icons directory")
+                return FallbackIconResult.Failure
+            }
+
+            val icons =
+                MonogramIconGenerator.generateFallbackIcons(
+                    manifestUrl,
+                    foregroundSize = MAX_ICON_DIMENSION,
+                    dialogSize = MAX_DISPLAY_APP_ICON_SIZE,
+                )
+
+            val density = getDensityForSize(MAX_ICON_DIMENSION)
+            val destDir = File(iconsDir, "res/mipmap-$density")
+            if (!destDir.exists() && !destDir.mkdirs()) {
+                Log.e(TAG, "Failed to create icons directory for density $density")
+                return FallbackIconResult.Failure
+            }
+
+            val foregroundFile = File(destDir, "ic_launcher_foreground.png")
+            foregroundFile.outputStream().use { output ->
+                icons.launcherForeground.compress(Bitmap.CompressFormat.PNG, 100, output)
+            }
+            return FallbackIconResult.Success(icons.dialogIcon)
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to generate fallback icons", e)
+            return FallbackIconResult.Failure
+        }
+    }
+
     private fun getDensityForSize(size: Int): String {
         return when {
             size >= 192 -> "xxxhdpi"
@@ -908,7 +953,7 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
 
     companion object {
         private const val APK_SDK_VERSION = "36"
-        private const val DEFAULT_BACKGROUND_COLOR = "#bababa"
+        private const val DEFAULT_BACKGROUND_COLOR = "#ffffffff"
         private const val DEFAULT_DISPLAY_MODE = "standalone"
         private const val DEFAULT_NAVIGATION_COLOR = "#ff303f9f"
         private const val DEFAULT_NAVIGATION_COLOR_DARK = "#ffff0000"
