@@ -43,6 +43,7 @@ import com.android.webapp.service.model.InstallRequest
 import com.android.webapp.service.model.PwaManifest
 import com.android.webapp.service.view.InstallConfirmActivity
 import com.android.webapp.service.view.InstallErrorActivity
+import com.google.common.io.ByteStreams
 import com.google.common.xml.XmlEscapers
 import java.io.File
 import java.io.FileInputStream
@@ -224,7 +225,6 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
             messageId = R.string.notification_getting_info,
         )
 
-        // TODO(b/448503528): Parse manifest properly
         val manifest =
             fetchAndParseManifest(request.manifestUrl)
                 ?: run {
@@ -361,7 +361,8 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
 
             if (statusCode != PackageInstaller.STATUS_SUCCESS) {
                 fail(
-                    errorMessage = "Failed to install APK: $statusCode\nError message: $errorMessage",
+                    errorMessage =
+                        "Failed to install APK: $statusCode\nError message: $errorMessage",
                     reason =
                         WebappStatsLog
                             .WEBAPP_INSTALLER_APP_INSTALLED__FAILURE_REASON__APK_INSTALL_FAILURE,
@@ -552,7 +553,6 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
 
         val userConfirmIntent =
             Intent(context, InstallConfirmActivity::class.java).apply {
-                // TODO(b/447493504O): Provide app icon to the confirmation dialog
                 putExtra(InstallConfirmActivity.EXTRA_INSTALL_REQUEST, request.toBundle())
                 putExtra(InstallConfirmActivity.EXTRA_APP_NAME, apkInfo.appName)
                 putExtra(InstallConfirmActivity.EXTRA_APP_START_URL, apkInfo.startUrl)
@@ -583,7 +583,26 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
                 return null
             }
 
-            var response = connection.getInputStream().bufferedReader().use { it.readText() }
+            // Check Content-Length if available
+            val contentLength = connection.contentLengthLong
+            if (contentLength > MAX_MANIFEST_SIZE_BYTES) {
+                Log.e(
+                    TAG,
+                    "Manifest size $contentLength exceeds limit of $MAX_MANIFEST_SIZE_BYTES bytes",
+                )
+                return null
+            }
+
+            // Limit the input stream to MAX_MANIFEST_SIZE_BYTES + 1 to detect if the manifest size
+            // exceeds the limit.
+            val inputStream = ByteStreams.limit(connection.inputStream, MAX_MANIFEST_SIZE_BYTES + 1)
+            val responseBytes = inputStream.readBytes()
+            if (responseBytes.size > MAX_MANIFEST_SIZE_BYTES) {
+                Log.e(TAG, "Manifest size exceeds limit of $MAX_MANIFEST_SIZE_BYTES bytes")
+                return null
+            }
+
+            var response = responseBytes.toString(StandardCharsets.UTF_8)
             // Strip UTF-8 BOM if present, as kotlinx.serialization does not support it at offset 0.
             if (response.startsWith("\ufeff")) {
                 response = response.substring(1)
@@ -968,6 +987,7 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
         // Limit the downloaded icon to 512x512 according to Google Play recommendations, see
         // https://developer.android.com/distribute/google-play/resources/icon-design-specifications#attributes
         private const val MAX_ICON_DIMENSION = 512
+        private const val MAX_MANIFEST_SIZE_BYTES = 1024 * 1024L // 1 MB
         private const val MAX_QUEUE_LENGTH = 1000
         private const val PACKAGE_MANAGER_TIMEOUT_SECONDS = 600L
         private const val NOTIFICATION_CHANNEL_ID = "web_app_installation"

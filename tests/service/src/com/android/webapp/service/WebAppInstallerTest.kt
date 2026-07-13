@@ -447,6 +447,34 @@ class WebAppInstallerTest {
     }
 
     @Test
+    fun enqueueRequest_manifestSizeOk_installsSuccessfully() = runWithMockServer { server ->
+        val manifest = createLargeManifest(900_000)
+        val driver = InstallTestDriver(server, manifestContent = manifest)
+        driver.runSuccessfulInstallFlow()
+    }
+
+    @Test
+    fun enqueueRequest_manifestSizeTooLarge_returnsNetworkErrorAndNotifiesFailure() = runWithMockServer { server ->
+        val manifest = createLargeManifest(1_100_000)
+        val driver = InstallTestDriver(server, manifestContent = manifest)
+        driver.startInstall()
+        driver.assertInstallResult(WebAppInstallRequest.RESULT_NETWORK_ERROR)
+        driver.assertNotificationActions(DETAILS_STRING, GOT_IT_STRING)
+    }
+
+    @Test
+    fun enqueueRequest_manifestSizeTooLargeChunked_returnsNetworkErrorAndNotifiesFailure() = runWithMockServer { server ->
+        val manifest = createLargeManifest(1_100_000)
+        // Using setChunkedBody results in Content-Length: -1
+        server.enqueue(MockResponse().setChunkedBody(manifest, 1024))
+
+        val driver = InstallTestDriver(server, manifestContent = manifest)
+        driver.startInstall()
+        driver.assertInstallResult(WebAppInstallRequest.RESULT_NETWORK_ERROR)
+        driver.assertNotificationActions(DETAILS_STRING, GOT_IT_STRING)
+    }
+
+    @Test
     fun queryPackage_packageNotFound_returnsPermissionDenied() = runBlocking {
         packageManager.stub {
             on { getInstallSourceInfo(any()) } doThrow PackageManager.NameNotFoundException()
@@ -757,6 +785,19 @@ class WebAppInstallerTest {
             uiAutomation.dropShellPermissionIdentity()
         }
     }
+
+    private fun createLargeManifest(dummySize: Int): String =
+        """
+        {
+          "icons": [{
+            "src": "icon.png",
+            "sizes": "192x192",
+            "type": "image/png"
+          }],
+          "dummy": "${"a".repeat(dummySize)}"
+        }
+        """
+            .trimIndent()
 
     companion object {
         private const val TEST_SESSION_ID = 123456
