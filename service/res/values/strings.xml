@@ -62,4 +62,23 @@
 
     <!-- [CHAR LIMIT=60] Title of the error dialog. -->
     <string name="error_dialog_title">Installation Failed</string>
+
+    <!-- [CHAR LIMIT=NONE] Error message when fetching or parsing the web app manifest fails. -->
+    <string name="error_fetch_manifest_failed">Failed to fetch and parse manifest</string>
+    <!-- [CHAR LIMIT=NONE] Error message when generating fallback icons fails. -->
+    <string name="error_generate_fallback_icons_failed">Failed to generate fallback icons</string>
+    <!-- [CHAR LIMIT=NONE] Error message when creating or signing the APK fails. -->
+    <string name="error_mint_apk_failed">Failed to mint APK</string>
+    <!-- [CHAR LIMIT=NONE] Error message when package manager installation times out. -->
+    <string name="error_package_manager_timeout">Timed out waiting for package manager</string>
+    <!-- [CHAR LIMIT=NONE] Error message when installation fails without a detail message. -->
+    <string name="error_installation_failed_status">Installation failed with status <xliff:g id="status" example="-1">%1$d</xliff:g></string>
+    <!-- [CHAR LIMIT=NONE] Error message when installation fails with a detail message. -->
+    <string name="error_installation_failed_status_with_message">Installation failed with status <xliff:g id="status" example="-1">%1$d</xliff:g> and message: <xliff:g id="message" example="Storage full">%2$s</xliff:g></string>
+    <!-- [CHAR LIMIT=NONE] Error message when deleting existing working directory fails. -->
+    <string name="error_delete_working_dir_failed">Failed to delete existing working directory</string>
+    <!-- [CHAR LIMIT=NONE] Error message when creating working directory fails. -->
+    <string name="error_create_working_dir_failed">Failed to create working directory</string>
+    <!-- [CHAR LIMIT=NONE] Error message when minting and installing APK fails with an exception. -->
+    <string name="error_mint_and_install_apk_failed">Failed to mint and install APK</string>
 </resources>
