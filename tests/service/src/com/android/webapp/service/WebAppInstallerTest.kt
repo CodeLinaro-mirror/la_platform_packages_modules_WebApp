@@ -21,21 +21,21 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.content.pm.ApplicationInfo
-import android.content.pm.PackageInfo
 import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
 import android.content.pm.webapp.WebAppInstallRequest
 import android.content.pm.webapp.WebAppQueryRequest
 import android.content.res.Resources
-import android.graphics.Bitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.android.webapp.IWebAppInstallCallback
 import com.android.webapp.service.model.InstallRequest
+import com.android.webapp.service.view.InstallErrorActivity
 import com.google.common.truth.Truth.assertThat
+import com.google.mockwebserver.Dispatcher
 import com.google.mockwebserver.MockResponse
 import com.google.mockwebserver.MockWebServer
+import com.google.mockwebserver.RecordedRequest
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.net.URI
@@ -63,7 +63,6 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.stub
 import org.mockito.kotlin.verify
-import org.mockito.stubbing.Answer
 
 @RunWith(AndroidJUnit4::class)
 class WebAppInstallerTest {
@@ -87,9 +86,9 @@ class WebAppInstallerTest {
         resources = mock {
             on { getString(any()) } doReturn "TestString"
             on { getString(any(), any()) } doReturn "TestStringWithArg"
-            on { getString(eq(R.string.notification_launch)) } doReturn "Launch"
-            on { getString(eq(R.string.notification_action_details)) } doReturn "Details"
-            on { getString(eq(R.string.notification_action_got_it)) } doReturn "Got it"
+            on { getString(eq(R.string.notification_launch)) } doReturn LAUNCH_STRING
+            on { getString(eq(R.string.notification_action_details)) } doReturn DETAILS_STRING
+            on { getString(eq(R.string.notification_action_got_it)) } doReturn GOT_IT_STRING
         }
 
         session = mock {
@@ -115,9 +114,7 @@ class WebAppInstallerTest {
 
         service = mock {
             on { applicationContext } doReturn mockContext
-            on { startActivity(any()) } doAnswer { invocation ->
-                mockContext.startActivity(invocation.getArgument(0))
-            }
+            on { startActivity(any()) } doAnswer { }
             on { stopSelf() } doAnswer { }
         }
 
@@ -141,7 +138,7 @@ class WebAppInstallerTest {
         driver.assertMirroredFilesystemAndTemplateAttributes()
         driver.completePackageManagerInstall()
         driver.assertInstallSuccess()
-        driver.assertNotificationActions("Launch")
+        driver.assertNotificationActions(LAUNCH_STRING)
     }
 
     @Test
@@ -208,7 +205,7 @@ class WebAppInstallerTest {
         driver.acceptUserInstall()
         driver.assertMirroredFilesystemAndTemplateAttributes(
             expectedAppName = "TestPWAInvalidColor",
-            expectedBackgroundColor = "#bababa",
+            expectedBackgroundColor = "#ffffffff",
             expectedThemeColor = "#ff303f9f",
         )
         driver.completePackageManagerInstall()
@@ -248,7 +245,7 @@ class WebAppInstallerTest {
         val driver = InstallTestDriver(server, manifestStatus = 404)
         driver.startInstall()
         driver.assertInstallResult(WebAppInstallRequest.RESULT_NETWORK_ERROR)
-        driver.assertNotificationActions("Details", "Got it")
+        driver.assertNotificationActions(DETAILS_STRING, GOT_IT_STRING)
     }
 
     @Test
@@ -256,24 +253,96 @@ class WebAppInstallerTest {
         val driver = InstallTestDriver(server, manifestContent = getTestResourceText("manifest_malformed.json"))
         driver.startInstall()
         driver.assertInstallResult(WebAppInstallRequest.RESULT_NETWORK_ERROR)
-        driver.assertNotificationActions("Details", "Got it")
+        driver.assertNotificationActions(DETAILS_STRING, GOT_IT_STRING)
     }
 
     @Test
-    fun enqueueRequest_emptyIcons_returnsInvalidArguments() = runWithMockServer { server ->
+    fun enqueueRequest_emptyIcons_synthesizesFallbackIconAndInstallsSuccessfully() = runWithMockServer { server ->
         val manifestWithoutIcons = getTestResourceText("manifest_no_icon.json")
-        val driver = InstallTestDriver(server, manifestContent = manifestWithoutIcons)
+        val driver = InstallTestDriver(server, manifestContent = manifestWithoutIcons, appName = "No Icon PWA")
         driver.startInstall()
-        driver.assertInstallResult(WebAppInstallRequest.RESULT_INVALID_ARGUMENTS)
-        driver.assertNotificationActions("Details", "Got it")
+        driver.acceptUserInstall()
+        driver.assertMirroredFilesystemAndTemplateAttributes(
+            expectedStartUrl = "/",
+            expectedStandardIcon = false,
+            expectedMaskableIcon = true,
+            expectedMonochromeIcon = false,
+        )
+        driver.completePackageManagerInstall()
+        driver.assertInstallSuccess()
     }
 
     @Test
-    fun enqueueRequest_iconDownloadFails_returnsNetworkError() = runWithMockServer { server ->
+    fun enqueueRequest_fallbackIconGenerationFails_returnsInternalErrorAndNotifiesFailure() = runWithMockServer { server ->
+        val driver = InstallTestDriver(server, iconStatus = 404)
+        server.setDispatcher(object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                if (request.path?.contains("manifest") == true) {
+                    return MockResponse().setBody(getTestResourceText("manifest.json")).setResponseCode(200)
+                }
+                // When icon download is attempted, workingDir has been created and any initial cleanup
+                // (deleteRecursively) has finished. We plant a regular file where the fallback icon directory
+                // is supposed to be created. When generateAndSaveFallbackIcons() later runs, it will fail with an
+                // IOException/filesystem error when trying to write inside this file, returning FallbackIconResult.Failure.
+                val target = File(driver.workingDir, "icons/res/mipmap-xxxhdpi")
+                target.deleteRecursively()
+                target.parentFile?.mkdirs()
+                target.createNewFile()
+                return MockResponse().setResponseCode(404)
+            }
+        })
+        driver.startInstall()
+        driver.assertInstallResult(WebAppInstallRequest.RESULT_INTERNAL_ERROR)
+        driver.assertFinalNotificationState(
+            expectedSmallIconResId = android.R.drawable.stat_notify_error,
+            expectedTitleMessageId = R.string.notification_install_failed,
+            hasLargeIcon = false,
+            DETAILS_STRING, GOT_IT_STRING,
+            expectedErrorMessage = "Failed to generate fallback icon",
+        )
+    }
+
+    @Test
+    fun enqueueRequest_iconDownloadFails_synthesizesFallbackIconAndInstallsSuccessfully() = runWithMockServer { server ->
         val driver = InstallTestDriver(server, iconStatus = 404)
         driver.startInstall()
-        driver.assertInstallResult(WebAppInstallRequest.RESULT_NETWORK_ERROR)
-        driver.assertNotificationActions("Details", "Got it")
+        driver.acceptUserInstall()
+        driver.assertMirroredFilesystemAndTemplateAttributes(
+            expectedStandardIcon = false,
+            expectedMaskableIcon = true,
+            expectedMonochromeIcon = false,
+        )
+        driver.completePackageManagerInstall()
+        driver.assertInstallSuccess()
+    }
+
+    @Test
+    fun enqueueRequest_icon500Error_synthesizesFallbackIconAndInstallsSuccessfully() = runWithMockServer { server ->
+        val driver = InstallTestDriver(server, iconStatus = 500)
+        driver.startInstall()
+        driver.acceptUserInstall()
+        driver.assertMirroredFilesystemAndTemplateAttributes(
+            expectedStandardIcon = false,
+            expectedMaskableIcon = true,
+            expectedMonochromeIcon = false,
+        )
+        driver.completePackageManagerInstall()
+        driver.assertInstallSuccess()
+    }
+
+    @Test
+    fun enqueueRequest_iconCorrupted_synthesizesFallbackIconAndInstallsSuccessfully() = runWithMockServer { server ->
+        val corruptedBytes = "this is not a valid png image".toByteArray(StandardCharsets.UTF_8)
+        val driver = InstallTestDriver(server, iconBytes = corruptedBytes)
+        driver.startInstall()
+        driver.acceptUserInstall()
+        driver.assertMirroredFilesystemAndTemplateAttributes(
+            expectedStandardIcon = false,
+            expectedMaskableIcon = true,
+            expectedMonochromeIcon = false,
+        )
+        driver.completePackageManagerInstall()
+        driver.assertInstallSuccess()
     }
 
     @Test
@@ -301,13 +370,19 @@ class WebAppInstallerTest {
     }
 
     @Test
-    fun enqueueRequest_iconSvg_returnsNetworkError() = runWithMockServer { server ->
+    fun enqueueRequest_iconSvg_synthesizesFallbackIconAndInstallsSuccessfully() = runWithMockServer { server ->
         val manifest = getTestResourceText("manifest_svg.json")
         val icon = getTestResourceBytes("icon.svg")
         val driver = InstallTestDriver(server, manifestContent = manifest, iconBytes = icon)
         driver.startInstall()
-        driver.assertInstallResult(WebAppInstallRequest.RESULT_NETWORK_ERROR)
-        driver.assertNotificationActions("Details", "Got it")
+        driver.acceptUserInstall()
+        driver.assertMirroredFilesystemAndTemplateAttributes(
+            expectedStandardIcon = false,
+            expectedMaskableIcon = true,
+            expectedMonochromeIcon = false,
+        )
+        driver.completePackageManagerInstall()
+        driver.assertInstallSuccess()
     }
 
     @Test
@@ -323,7 +398,7 @@ class WebAppInstallerTest {
         driver.startInstall()
         driver.rejectUserInstall()
         driver.assertInstallResult(WebAppInstallRequest.RESULT_CANCELLED_BY_USER)
-        driver.assertNotificationActions("Got it")
+        driver.assertNotificationActions(GOT_IT_STRING)
     }
 
     @Test
@@ -336,7 +411,7 @@ class WebAppInstallerTest {
         }
         driver.acceptUserInstall()
         driver.assertInstallResult(WebAppInstallRequest.RESULT_INTERNAL_ERROR)
-        driver.assertNotificationActions("Details", "Got it")
+        driver.assertNotificationActions(DETAILS_STRING, GOT_IT_STRING)
     }
 
     @Test
@@ -346,7 +421,7 @@ class WebAppInstallerTest {
         driver.acceptUserInstall()
         driver.completePackageManagerInstall(PackageInstaller.STATUS_FAILURE_BLOCKED, "Blocked by policy")
         driver.assertInstallResult(WebAppInstallRequest.RESULT_SECURITY_ERROR)
-        driver.assertNotificationActions("Details", "Got it")
+        driver.assertNotificationActions(DETAILS_STRING, GOT_IT_STRING)
     }
 
     @Test
@@ -356,7 +431,7 @@ class WebAppInstallerTest {
         driver.acceptUserInstall()
         driver.completePackageManagerInstall(PackageInstaller.STATUS_FAILURE, "Installation failed")
         driver.assertInstallResult(WebAppInstallRequest.RESULT_INTERNAL_ERROR)
-        driver.assertNotificationActions("Details", "Got it")
+        driver.assertNotificationActions(DETAILS_STRING, GOT_IT_STRING)
     }
 
     @Test
@@ -368,7 +443,35 @@ class WebAppInstallerTest {
         driver.startInstall()
         driver.acceptUserInstall()
         driver.assertInstallResult(WebAppInstallRequest.RESULT_INTERNAL_ERROR)
-        driver.assertNotificationActions("Details", "Got it")
+        driver.assertNotificationActions(DETAILS_STRING, GOT_IT_STRING)
+    }
+
+    @Test
+    fun enqueueRequest_manifestSizeOk_installsSuccessfully() = runWithMockServer { server ->
+        val manifest = createLargeManifest(900_000)
+        val driver = InstallTestDriver(server, manifestContent = manifest)
+        driver.runSuccessfulInstallFlow()
+    }
+
+    @Test
+    fun enqueueRequest_manifestSizeTooLarge_returnsNetworkErrorAndNotifiesFailure() = runWithMockServer { server ->
+        val manifest = createLargeManifest(1_100_000)
+        val driver = InstallTestDriver(server, manifestContent = manifest)
+        driver.startInstall()
+        driver.assertInstallResult(WebAppInstallRequest.RESULT_NETWORK_ERROR)
+        driver.assertNotificationActions(DETAILS_STRING, GOT_IT_STRING)
+    }
+
+    @Test
+    fun enqueueRequest_manifestSizeTooLargeChunked_returnsNetworkErrorAndNotifiesFailure() = runWithMockServer { server ->
+        val manifest = createLargeManifest(1_100_000)
+        // Using setChunkedBody results in Content-Length: -1
+        server.enqueue(MockResponse().setChunkedBody(manifest, 1024))
+
+        val driver = InstallTestDriver(server, manifestContent = manifest)
+        driver.startInstall()
+        driver.assertInstallResult(WebAppInstallRequest.RESULT_NETWORK_ERROR)
+        driver.assertNotificationActions(DETAILS_STRING, GOT_IT_STRING)
     }
 
     @Test
@@ -453,11 +556,30 @@ class WebAppInstallerTest {
             this@WebAppInstallerTest.assertNotificationActions(request.hashCode(), expectedActionTitles.toList())
         }
 
+        fun assertFinalNotificationState(
+            expectedSmallIconResId: Int,
+            expectedTitleMessageId: Int,
+            hasLargeIcon: Boolean,
+            vararg expectedActionTitles: String,
+            expectedErrorMessage: String? = null,
+        ) {
+            this@WebAppInstallerTest.assertFinalNotificationState(
+                notificationId = request.hashCode(),
+                expectedSmallIconResId = expectedSmallIconResId,
+                expectedTitleMessageId = expectedTitleMessageId,
+                expectedAppName = appName,
+                expectedCallingAppName = request.callingAppName.toString(),
+                hasLargeIcon = hasLargeIcon,
+                expectedActionTitles = expectedActionTitles.toList(),
+                expectedErrorMessage = expectedErrorMessage,
+            )
+        }
+
         fun assertMirroredFilesystemAndTemplateAttributes(
             expectedAppName: String = appName,
             expectedStartUrl: String = "/index.html",
             expectedHostName: String = hostName,
-            expectedBackgroundColor: String = "#bababa",
+            expectedBackgroundColor: String = "#ffffffff",
             expectedThemeColor: String = "#ff303f9f",
             expectedStandardIcon: Boolean = true,
             expectedMaskableIcon: Boolean = true,
@@ -589,7 +711,98 @@ class WebAppInstallerTest {
         assertThat(actionTitles).containsExactlyElementsIn(expectedActionTitles)
     }
 
+    private fun assertFinalNotificationState(
+        notificationId: Int,
+        expectedSmallIconResId: Int,
+        expectedTitleMessageId: Int,
+        expectedAppName: String,
+        expectedCallingAppName: String,
+        hasLargeIcon: Boolean,
+        expectedActionTitles: List<String>,
+        expectedErrorMessage: String? = null,
+    ) {
+        val captor = argumentCaptor<Notification>()
+        verify(notificationManager, atLeastOnce()).notify(eq(notificationId), captor.capture())
+        val lastNotification = captor.lastValue
+        assertThat(lastNotification).isNotNull()
+
+        // Verify ongoing flag is false for final notification
+        val isOngoing = (lastNotification.flags and Notification.FLAG_ONGOING_EVENT) != 0
+        assertThat(isOngoing).isFalse()
+
+        // Verify small icon
+        assertThat(lastNotification.smallIcon.resId).isEqualTo(expectedSmallIconResId)
+
+        // Verify title
+        val expectedTitle = mockContext.getString(expectedTitleMessageId, expectedAppName)
+        assertThat(lastNotification.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString())
+            .isEqualTo(expectedTitle)
+
+        // Verify substitute app name
+        assertThat(lastNotification.extras.getCharSequence(Notification.EXTRA_SUBSTITUTE_APP_NAME)?.toString())
+            .isEqualTo(expectedCallingAppName)
+
+        // Verify large icon
+        if (hasLargeIcon) {
+            assertThat(lastNotification.getLargeIcon()).isNotNull()
+        } else {
+            assertThat(lastNotification.getLargeIcon()).isNull()
+        }
+
+        // Verify action buttons
+        val actions = lastNotification.actions ?: emptyArray()
+        val actionTitles = actions.map { it.title.toString() }
+        assertThat(actionTitles).containsExactlyElementsIn(expectedActionTitles)
+
+        // Verify error message extra in Details action button intent if specified
+        if (expectedErrorMessage != null) {
+            val detailsAction = actions.find {
+                it.title.toString() == DETAILS_STRING
+            }
+            assertThat(detailsAction).isNotNull()
+            val intent = getIntentFromPendingIntent(detailsAction!!.actionIntent)
+            assertThat(intent.getStringExtra(InstallErrorActivity.EXTRA_ERROR_MESSAGE))
+                .isEqualTo(expectedErrorMessage)
+        }
+    }
+
+
+    /**
+     * Extracts the [Intent] from a [PendingIntent] using reflection and shell permissions.
+     *
+     * Why: In unbundled modules targeting `module_current`, [PendingIntent.getIntent] is hidden
+     * (@Hide) at compile time. At runtime on API 34+, calling it enforces the
+     * `GET_INTENT_SENDER_INTENT` system permission to prevent apps from snooping on PendingIntent
+     * payloads.
+     */
+    private fun getIntentFromPendingIntent(pendingIntent: PendingIntent): Intent {
+        val uiAutomation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        uiAutomation.adoptShellPermissionIdentity("android.permission.GET_INTENT_SENDER_INTENT")
+        return try {
+            val getIntentMethod = android.app.PendingIntent::class.java.getMethod("getIntent")
+            getIntentMethod.invoke(pendingIntent) as Intent
+        } finally {
+            uiAutomation.dropShellPermissionIdentity()
+        }
+    }
+
+    private fun createLargeManifest(dummySize: Int): String =
+        """
+        {
+          "icons": [{
+            "src": "icon.png",
+            "sizes": "192x192",
+            "type": "image/png"
+          }],
+          "dummy": "${"a".repeat(dummySize)}"
+        }
+        """
+            .trimIndent()
+
     companion object {
         private const val TEST_SESSION_ID = 123456
+        private const val LAUNCH_STRING = "Launch"
+        private const val DETAILS_STRING = "Details"
+        private const val GOT_IT_STRING = "Got it"
     }
 }

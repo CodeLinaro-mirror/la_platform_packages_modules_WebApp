@@ -2,6 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.android.webapp.service.tests">
 
+    <!-- Required in API 34+ to inspect Intent extras inside PendingIntents when verifying notifications. -->
+    <uses-permission android:name="android.permission.GET_INTENT_SENDER_INTENT" />
+
     <!-- Required to allow JVMTI agent attachment for Mockito inline mocking. -->
     <application android:debuggable="true">
         <uses-library android:name="android.test.runner" />

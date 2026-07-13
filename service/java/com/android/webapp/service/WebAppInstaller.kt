@@ -38,10 +38,12 @@ import com.android.webapp.service.minter.ApkInfo
 import com.android.webapp.service.minter.ApkKeyStore
 import com.android.webapp.service.minter.ApkMinter
 import com.android.webapp.service.minter.ManifestIcon
+import com.android.webapp.service.minter.MonogramIconGenerator
 import com.android.webapp.service.model.InstallRequest
 import com.android.webapp.service.model.PwaManifest
 import com.android.webapp.service.view.InstallConfirmActivity
 import com.android.webapp.service.view.InstallErrorActivity
+import com.google.common.io.ByteStreams
 import com.google.common.xml.XmlEscapers
 import java.io.File
 import java.io.FileInputStream
@@ -223,7 +225,6 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
             messageId = R.string.notification_getting_info,
         )
 
-        // TODO(b/448503528): Parse manifest properly
         val manifest =
             fetchAndParseManifest(request.manifestUrl)
                 ?: run {
@@ -239,18 +240,6 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
         val apkInfo = generateApkInfo(request, manifest)
         val packageName = apkInfo.packageName
         currentAppName = apkInfo.appName
-
-        // TODO: Add fallback to handle the case where icons are not provided in the manifest.
-        if (apkInfo.icons.isEmpty()) {
-            fail(
-                errorMessage = "No icons found in the manifest",
-                reason =
-                    WebappStatsLog
-                        .WEBAPP_INSTALLER_APP_INSTALLED__FAILURE_REASON__MANIFEST_PARSE_FAILURE,
-                result = WebAppInstallRequest.RESULT_INVALID_ARGUMENTS,
-            )
-            return
-        }
 
         val workingDir = File(context.cacheDir, packageName)
         try {
@@ -275,20 +264,34 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
                 return
             }
 
-            val downloadIconsResult = downloadIcons(apkInfo.icons, workingDir)
-            appIcon = downloadIconsResult.second
-            if (!downloadIconsResult.first || appIcon == null) {
-                // TODO: Add fallback to handle the case where icons are not downloaded
-                // successfully.
-                fail(
-                    errorMessage = "Failed to download icons",
-                    reason =
-                        WebappStatsLog
-                            .WEBAPP_INSTALLER_APP_INSTALLED__FAILURE_REASON__ICON_DOWNLOAD_FAILURE,
-                    result = WebAppInstallRequest.RESULT_NETWORK_ERROR,
-                )
-                return
-            }
+            val (downloadSuccess, downloadedIcon) = downloadIcons(apkInfo.icons, workingDir)
+            val finalIcon =
+                if (downloadSuccess && downloadedIcon != null) {
+                    downloadedIcon
+                } else {
+                    // TODO(b/532515634): add a new atom for logging icon generation here
+                    Log.i(
+                        TAG,
+                        "Manifest icons missing or failed to download; synthesizing fallback monogram icon",
+                    )
+
+                    when (
+                        val result = generateAndSaveFallbackIcons(request.manifestUrl, workingDir)
+                    ) {
+                        is FallbackIconResult.Success -> result.dialogIcon
+                        is FallbackIconResult.Failure -> {
+                            fail(
+                                errorMessage = "Failed to generate fallback icon",
+                                reason =
+                                    WebappStatsLog
+                                        .WEBAPP_INSTALLER_APP_INSTALLED__FAILURE_REASON__ICON_GENERATION_FAILURE,
+                                result = WebAppInstallRequest.RESULT_INTERNAL_ERROR,
+                            )
+                            return
+                        }
+                    }
+                }
+            appIcon = finalIcon
 
             updateNotification(
                 type = NotificationType.IN_PROGRESS,
@@ -299,7 +302,7 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
                 largeIcon = appIcon,
             )
 
-            if (!waitForUserConfirm(request, apkInfo, appIcon, manifest.description)) {
+            if (!waitForUserConfirm(request, apkInfo, finalIcon, manifest.description)) {
                 Log.w(TAG, "User cancelled installation")
                 logInstallResult(
                     WebappStatsLog.WEBAPP_INSTALLER_APP_INSTALLED__STATUS__INSTALL_STATUS_CANCELLED,
@@ -358,7 +361,8 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
 
             if (statusCode != PackageInstaller.STATUS_SUCCESS) {
                 fail(
-                    errorMessage = "Failed to install APK: $statusCode\nError message: $errorMessage",
+                    errorMessage =
+                        "Failed to install APK: $statusCode\nError message: $errorMessage",
                     reason =
                         WebappStatsLog
                             .WEBAPP_INSTALLER_APP_INSTALLED__FAILURE_REASON__APK_INSTALL_FAILURE,
@@ -549,7 +553,6 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
 
         val userConfirmIntent =
             Intent(context, InstallConfirmActivity::class.java).apply {
-                // TODO(b/447493504O): Provide app icon to the confirmation dialog
                 putExtra(InstallConfirmActivity.EXTRA_INSTALL_REQUEST, request.toBundle())
                 putExtra(InstallConfirmActivity.EXTRA_APP_NAME, apkInfo.appName)
                 putExtra(InstallConfirmActivity.EXTRA_APP_START_URL, apkInfo.startUrl)
@@ -580,7 +583,26 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
                 return null
             }
 
-            var response = connection.getInputStream().bufferedReader().use { it.readText() }
+            // Check Content-Length if available
+            val contentLength = connection.contentLengthLong
+            if (contentLength > MAX_MANIFEST_SIZE_BYTES) {
+                Log.e(
+                    TAG,
+                    "Manifest size $contentLength exceeds limit of $MAX_MANIFEST_SIZE_BYTES bytes",
+                )
+                return null
+            }
+
+            // Limit the input stream to MAX_MANIFEST_SIZE_BYTES + 1 to detect if the manifest size
+            // exceeds the limit.
+            val inputStream = ByteStreams.limit(connection.inputStream, MAX_MANIFEST_SIZE_BYTES + 1)
+            val responseBytes = inputStream.readBytes()
+            if (responseBytes.size > MAX_MANIFEST_SIZE_BYTES) {
+                Log.e(TAG, "Manifest size exceeds limit of $MAX_MANIFEST_SIZE_BYTES bytes")
+                return null
+            }
+
+            var response = responseBytes.toString(StandardCharsets.UTF_8)
             // Strip UTF-8 BOM if present, as kotlinx.serialization does not support it at offset 0.
             if (response.startsWith("\ufeff")) {
                 response = response.substring(1)
@@ -810,6 +832,48 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
         return Pair(anySuccess, appIcon)
     }
 
+    private sealed interface FallbackIconResult {
+        data class Success(val dialogIcon: Bitmap) : FallbackIconResult
+
+        object Failure : FallbackIconResult
+    }
+
+    private fun generateAndSaveFallbackIcons(
+        manifestUrl: String,
+        workingDir: File,
+    ): FallbackIconResult {
+        try {
+            val iconsDir = File(workingDir, "icons")
+            if (!iconsDir.exists() && !iconsDir.mkdirs()) {
+                Log.e(TAG, "Failed to create icons directory")
+                return FallbackIconResult.Failure
+            }
+
+            val icons =
+                MonogramIconGenerator.generateFallbackIcons(
+                    manifestUrl,
+                    foregroundSize = MAX_ICON_DIMENSION,
+                    dialogSize = MAX_DISPLAY_APP_ICON_SIZE,
+                )
+
+            val density = getDensityForSize(MAX_ICON_DIMENSION)
+            val destDir = File(iconsDir, "res/mipmap-$density")
+            if (!destDir.exists() && !destDir.mkdirs()) {
+                Log.e(TAG, "Failed to create icons directory for density $density")
+                return FallbackIconResult.Failure
+            }
+
+            val foregroundFile = File(destDir, "ic_launcher_foreground.png")
+            foregroundFile.outputStream().use { output ->
+                icons.launcherForeground.compress(Bitmap.CompressFormat.PNG, 100, output)
+            }
+            return FallbackIconResult.Success(icons.dialogIcon)
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to generate fallback icons", e)
+            return FallbackIconResult.Failure
+        }
+    }
+
     private fun getDensityForSize(size: Int): String {
         return when {
             size >= 192 -> "xxxhdpi"
@@ -908,7 +972,7 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
 
     companion object {
         private const val APK_SDK_VERSION = "36"
-        private const val DEFAULT_BACKGROUND_COLOR = "#bababa"
+        private const val DEFAULT_BACKGROUND_COLOR = "#ffffffff"
         private const val DEFAULT_DISPLAY_MODE = "standalone"
         private const val DEFAULT_NAVIGATION_COLOR = "#ff303f9f"
         private const val DEFAULT_NAVIGATION_COLOR_DARK = "#ffff0000"
@@ -923,6 +987,7 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
         // Limit the downloaded icon to 512x512 according to Google Play recommendations, see
         // https://developer.android.com/distribute/google-play/resources/icon-design-specifications#attributes
         private const val MAX_ICON_DIMENSION = 512
+        private const val MAX_MANIFEST_SIZE_BYTES = 1024 * 1024L // 1 MB
         private const val MAX_QUEUE_LENGTH = 1000
         private const val PACKAGE_MANAGER_TIMEOUT_SECONDS = 600L
         private const val NOTIFICATION_CHANNEL_ID = "web_app_installation"

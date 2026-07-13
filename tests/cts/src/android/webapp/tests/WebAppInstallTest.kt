@@ -64,18 +64,6 @@ class WebAppInstallTest : WebAppTestBase() {
 
     @Test
     @ApiTest(apis = ["android.content.pm.webapp.WebAppManager#install"])
-    fun testInstallWebApp_InvalidArguments() {
-        installWebApp(
-            TEST_PWA_NAME,
-            NO_ICON_MANIFEST_PATH,
-            WebAppInstallRequest.RESULT_INVALID_ARGUMENTS,
-            TEST_PWA_TEXT,
-            false,
-        )
-    }
-
-    @Test
-    @ApiTest(apis = ["android.content.pm.webapp.WebAppManager#install"])
     fun testInstallWebApp_IneligibleCaller_PermissionDenied() {
         val manifestUrl = testServer.getAssetUrl(MANIFEST_PATH)
         val latch = CountDownLatch(1)
