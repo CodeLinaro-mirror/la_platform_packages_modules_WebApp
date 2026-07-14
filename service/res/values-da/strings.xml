@@ -36,4 +36,22 @@
     <string name="notification_action_details" msgid="1635171309115247633">"Oplysninger"</string>
     <string name="notification_action_got_it" msgid="8613438892131917608">"OK"</string>
     <string name="error_dialog_title" msgid="3182308551064611376">"Installationen mislykkedes"</string>
+    <!-- no translation found for error_fetch_manifest_failed (1026469671386043143) -->
+    <skip />
+    <!-- no translation found for error_generate_fallback_icons_failed (7258199826112800774) -->
+    <skip />
+    <!-- no translation found for error_mint_apk_failed (351486538891949461) -->
+    <skip />
+    <!-- no translation found for error_package_manager_timeout (2386891395923710776) -->
+    <skip />
+    <!-- no translation found for error_installation_failed_status (6437610462752259474) -->
+    <skip />
+    <!-- no translation found for error_installation_failed_status_with_message (7127337789186856010) -->
+    <skip />
+    <!-- no translation found for error_delete_working_dir_failed (1827017832333974888) -->
+    <skip />
+    <!-- no translation found for error_create_working_dir_failed (1555606233669400168) -->
+    <skip />
+    <!-- no translation found for error_mint_and_install_apk_failed (1519716911074579183) -->
+    <skip />
 </resources>
