@@ -190,7 +190,7 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
             errorMessage: String,
             reason: Int,
             result: Int,
-            logMessage: String = errorMessage,
+            logMessage: String,
             exception: Exception? = null,
         ) {
             if (exception != null) {
@@ -229,11 +229,12 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
             fetchAndParseManifest(request.manifestUrl)
                 ?: run {
                     fail(
-                        errorMessage = "Failed to fetch and parse manifest",
+                        errorMessage = context.getString(R.string.error_fetch_manifest_failed),
                         reason =
                             WebappStatsLog
                                 .WEBAPP_INSTALLER_APP_INSTALLED__FAILURE_REASON__MANIFEST_FETCH_FAILURE,
                         result = WebAppInstallRequest.RESULT_NETWORK_ERROR,
+                        logMessage = "Failed to fetch and parse manifest",
                     )
                     return
                 }
@@ -245,21 +246,23 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
         try {
             if (workingDir.exists() && !workingDir.deleteRecursively()) {
                 fail(
-                    errorMessage = "Failed to delete existing working directory",
+                    errorMessage = context.getString(R.string.error_delete_working_dir_failed),
                     reason =
                         WebappStatsLog
                             .WEBAPP_INSTALLER_APP_INSTALLED__FAILURE_REASON__WORKING_DIR_DELETION_FAILURE,
                     result = WebAppInstallRequest.RESULT_INTERNAL_ERROR,
+                    logMessage = "Failed to delete existing working directory",
                 )
                 return
             }
             if (!workingDir.mkdirs()) {
                 fail(
-                    errorMessage = "Failed to create working directory",
+                    errorMessage = context.getString(R.string.error_create_working_dir_failed),
                     reason =
                         WebappStatsLog
                             .WEBAPP_INSTALLER_APP_INSTALLED__FAILURE_REASON__WORKING_DIR_CREATION_FAILURE,
                     result = WebAppInstallRequest.RESULT_INTERNAL_ERROR,
+                    logMessage = "Failed to create working directory",
                 )
                 return
             }
@@ -281,11 +284,15 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
                         is FallbackIconResult.Success -> result.dialogIcon
                         is FallbackIconResult.Failure -> {
                             fail(
-                                errorMessage = "Failed to generate fallback icon",
+                                errorMessage =
+                                    context.getString(
+                                        R.string.error_generate_fallback_icons_failed
+                                    ),
                                 reason =
                                     WebappStatsLog
                                         .WEBAPP_INSTALLER_APP_INSTALLED__FAILURE_REASON__ICON_GENERATION_FAILURE,
                                 result = WebAppInstallRequest.RESULT_INTERNAL_ERROR,
+                                logMessage = "Failed to generate fallback icons",
                             )
                             return
                         }
@@ -329,11 +336,12 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
                 ApkMinter(keyStore, workingDir, apkInfo).mintApk()
                     ?: run {
                         fail(
-                            errorMessage = "Failed to mint APK",
+                            errorMessage = context.getString(R.string.error_mint_apk_failed),
                             reason =
                                 WebappStatsLog
                                     .WEBAPP_INSTALLER_APP_INSTALLED__FAILURE_REASON__APK_MINTING_FAILURE,
                             result = WebAppInstallRequest.RESULT_INTERNAL_ERROR,
+                            logMessage = "Failed to mint APK",
                         )
                         return
                     }
@@ -346,7 +354,8 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
                 }
                     ?: run {
                         fail(
-                            errorMessage = "Timed out waiting for package manager",
+                            errorMessage =
+                                context.getString(R.string.error_package_manager_timeout),
                             reason =
                                 WebappStatsLog
                                     .WEBAPP_INSTALLER_APP_INSTALLED__FAILURE_REASON__PACKAGE_MANAGER_FAILURE,
@@ -362,7 +371,15 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
             if (statusCode != PackageInstaller.STATUS_SUCCESS) {
                 fail(
                     errorMessage =
-                        "Failed to install APK: $statusCode\nError message: $errorMessage",
+                        if (errorMessage.isNullOrBlank()) {
+                            context.getString(R.string.error_installation_failed_status, statusCode)
+                        } else {
+                            context.getString(
+                                R.string.error_installation_failed_status_with_message,
+                                statusCode,
+                                errorMessage,
+                            )
+                        },
                     reason =
                         WebappStatsLog
                             .WEBAPP_INSTALLER_APP_INSTALLED__FAILURE_REASON__APK_INSTALL_FAILURE,
@@ -370,16 +387,18 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
                         if (statusCode == PackageInstaller.STATUS_FAILURE_BLOCKED)
                             WebAppInstallRequest.RESULT_SECURITY_ERROR
                         else WebAppInstallRequest.RESULT_INTERNAL_ERROR,
+                    logMessage = "Failed to install APK: $statusCode\nError message: $errorMessage",
                 )
                 return
             }
         } catch (e: Exception) {
             fail(
-                errorMessage = "Failed to mint and install APK",
+                errorMessage = context.getString(R.string.error_mint_and_install_apk_failed),
                 reason =
                     WebappStatsLog
                         .WEBAPP_INSTALLER_APP_INSTALLED__FAILURE_REASON__APK_MINTING_FAILURE,
                 result = WebAppInstallRequest.RESULT_INTERNAL_ERROR,
+                logMessage = "Failed to mint and install APK",
                 exception = e,
             )
             return

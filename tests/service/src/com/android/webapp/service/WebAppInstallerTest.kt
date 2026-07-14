@@ -298,7 +298,7 @@ class WebAppInstallerTest {
             expectedTitleMessageId = R.string.notification_install_failed,
             hasLargeIcon = false,
             DETAILS_STRING, GOT_IT_STRING,
-            expectedErrorMessage = "Failed to generate fallback icon",
+            expectedErrorMessage = "Failed to generate fallback icons",
         )
     }
 
