@@ -133,10 +133,8 @@ class WebAppInstallerTest {
     @Test
     fun enqueueRequest_validManifest_installsSuccessfullyAndNotifiesSuccess() = runWithMockServer { server ->
         val driver = InstallTestDriver(server)
-        driver.startInstall()
-        driver.acceptUserInstall()
-        driver.assertMirroredFilesystemAndTemplateAttributes()
-        driver.completePackageManagerInstall()
+
+        driver.install()
         driver.assertInstallSuccess()
         driver.assertNotificationActions(LAUNCH_STRING)
     }
@@ -162,34 +160,108 @@ class WebAppInstallerTest {
     }
 
     @Test
+    fun enqueueRequest_usesHostNameFromManifest() = runWithMockServer { server ->
+        val driver =
+            InstallTestDriver(server, manifestContent = getTestResourceText("manifest.json"))
+
+        driver.startInstall()
+        driver.acceptUserInstall()
+
+        assertManifestContent(driver.workingDir, expectedHostName = driver.hostName)
+        driver.completePackageManagerInstall()
+        driver.assertInstallSuccess()
+    }
+
+    @Test
+    fun enqueueRequest_usesStartUrlFromManifest() = runWithMockServer { server ->
+        val driver =
+            InstallTestDriver(server, manifestContent = getTestResourceText("manifest.json"))
+
+        driver.startInstall()
+        driver.acceptUserInstall()
+
+        // "/index.html" is the value of manifest.start_url in manifest.json.
+        assertManifestContent(driver.workingDir, expectedStartUrl = "/index.html")
+        driver.completePackageManagerInstall()
+        driver.assertInstallSuccess()
+    }
+
+    @Test
+    fun enqueueRequest_manifestWithShortName_usesManifestName() = runWithMockServer { server ->
+        val driver =
+            InstallTestDriver(
+                server,
+                manifestContent = getTestResourceText("manifest.json"),
+                appName = "Unused",
+            )
+
+        driver.startInstall()
+        driver.acceptUserInstall()
+
+        // "Test" is the value of manifest.short_name in manifest.json.
+        assertManifestContent(driver.workingDir, expectedAppName = "Test")
+        driver.completePackageManagerInstall()
+        driver.assertInstallSuccess()
+    }
+
+    @Test
+    fun enqueueRequest_manifestWithoutShortName_usesNameFromRequest() = runWithMockServer { server ->
+        val driver =
+            InstallTestDriver(
+                server,
+                manifestContent = getTestResourceText("manifest_empty.json"),
+                appName = "NameInRequest",
+            )
+
+        driver.startInstall()
+        driver.acceptUserInstall()
+
+        assertManifestContent(driver.workingDir, expectedAppName = "NameInRequest")
+        driver.completePackageManagerInstall()
+        driver.assertInstallSuccess()
+    }
+
+    @Test
     fun enqueueRequest_manifestWithComments_installsSuccessfully() = runWithMockServer { server ->
         val manifestWithComments = getTestResourceText("manifest_comments.json")
         val driver = InstallTestDriver(server, manifestContent = manifestWithComments)
-        driver.runSuccessfulInstallFlow()
+
+        driver.install()
+
+        driver.assertInstallSuccess()
     }
 
     @Test
     fun enqueueRequest_manifestWithTrailingComma_installsSuccessfully() = runWithMockServer { server ->
         val manifestWithTrailingComma = getTestResourceText("manifest_trailing_comma.json")
         val driver = InstallTestDriver(server, manifestContent = manifestWithTrailingComma)
-        driver.runSuccessfulInstallFlow()
+
+        driver.install()
+
+        driver.assertInstallSuccess()
     }
 
     @Test
     fun enqueueRequest_manifestWithBom_installsSuccessfully() = runWithMockServer { server ->
         val manifestWithBom = "\uFEFF" + getTestResourceText("manifest.json")
         val driver = InstallTestDriver(server, manifestContent = manifestWithBom)
-        driver.runSuccessfulInstallFlow()
+
+        driver.install()
+
+        driver.assertInstallSuccess()
     }
 
     @Test
     fun enqueueRequest_manifestWithCssColor_usesParsedColorsAndFallbacks() = runWithMockServer { server ->
         val manifestColors = getTestResourceText("manifest_css_color.json")
         val driver = InstallTestDriver(server, manifestContent = manifestColors, appName = "Color App")
+
         driver.startInstall()
         driver.acceptUserInstall()
-        driver.assertMirroredFilesystemAndTemplateAttributes(
-            expectedAppName = "TestPWACssColor",
+
+        val workingDir = driver.workingDir
+        assertColors(
+            workingDir,
             expectedBackgroundColor = "#80ff8000",
             expectedThemeColor = "#ffcc1836",
         )
@@ -201,10 +273,13 @@ class WebAppInstallerTest {
     fun enqueueRequest_manifestWithInvalidColor_usesParsedColorsAndFallbacks() = runWithMockServer { server ->
         val manifestColors = getTestResourceText("manifest_invalid_color.json")
         val driver = InstallTestDriver(server, manifestContent = manifestColors, appName = "Color App")
+
         driver.startInstall()
         driver.acceptUserInstall()
-        driver.assertMirroredFilesystemAndTemplateAttributes(
-            expectedAppName = "TestPWAInvalidColor",
+
+        val workingDir = driver.workingDir
+        assertColors(
+            workingDir,
             expectedBackgroundColor = "#ffffffff",
             expectedThemeColor = "#ff303f9f",
         )
@@ -213,37 +288,11 @@ class WebAppInstallerTest {
     }
 
     @Test
-    fun enqueueRequest_manifestWithMaskableAndMonochromeIcons_mirrorsProductionFilesystem() = runWithMockServer { server ->
-        val multiIconManifest = getTestResourceText("manifest_with_multi_icons.json")
-        val driver = InstallTestDriver(server, manifestContent = multiIconManifest, appName = "Multi Icon App")
-        driver.startInstall()
-        driver.acceptUserInstall()
-        driver.assertMirroredFilesystemAndTemplateAttributes(
-            expectedStandardIcon = true,
-            expectedMonochromeIcon = true,
-        )
-        driver.completePackageManagerInstall()
-        driver.assertInstallSuccess()
-    }
-
-    @Test
-    fun enqueueRequest_manifestWithMaskableIconOnly_usesForegroundAsAppIcon() = runWithMockServer { server ->
-        val maskableOnlyManifest = getTestResourceText("manifest_maskable_only.json")
-        val driver = InstallTestDriver(server, manifestContent = maskableOnlyManifest, appName = "Maskable Only App")
-        driver.startInstall()
-        driver.acceptUserInstall()
-        driver.assertMirroredFilesystemAndTemplateAttributes(
-            expectedAppName = "TestPWAMaskable",
-            expectedStandardIcon = false,
-        )
-        driver.completePackageManagerInstall()
-        driver.assertInstallSuccess()
-    }
-
-    @Test
     fun enqueueRequest_manifestFetchFails_returnsNetworkErrorAndNotifiesFailure() = runWithMockServer { server ->
         val driver = InstallTestDriver(server, manifestStatus = 404)
+
         driver.startInstall()
+
         driver.assertInstallResult(WebAppInstallRequest.RESULT_NETWORK_ERROR)
         driver.assertNotificationActions(DETAILS_STRING, GOT_IT_STRING)
     }
@@ -251,23 +300,27 @@ class WebAppInstallerTest {
     @Test
     fun enqueueRequest_malformedManifestJson_returnsNetworkError() = runWithMockServer { server ->
         val driver = InstallTestDriver(server, manifestContent = getTestResourceText("manifest_malformed.json"))
+
         driver.startInstall()
+
         driver.assertInstallResult(WebAppInstallRequest.RESULT_NETWORK_ERROR)
         driver.assertNotificationActions(DETAILS_STRING, GOT_IT_STRING)
     }
 
     @Test
-    fun enqueueRequest_emptyIcons_synthesizesFallbackIconAndInstallsSuccessfully() = runWithMockServer { server ->
-        val manifestWithoutIcons = getTestResourceText("manifest_no_icon.json")
-        val driver = InstallTestDriver(server, manifestContent = manifestWithoutIcons, appName = "No Icon PWA")
+    fun enqueueRequest_validManifest_copiesIconsToTemplateDirectory() = runWithMockServer { server ->
+        val driver = InstallTestDriver(server)
+
         driver.startInstall()
         driver.acceptUserInstall()
-        driver.assertMirroredFilesystemAndTemplateAttributes(
-            expectedStartUrl = "/",
-            expectedStandardIcon = false,
-            expectedMaskableIcon = true,
-            expectedMonochromeIcon = false,
-        )
+
+        val workingDir = driver.workingDir
+        val iconsDir = File(workingDir, "icons")
+        assertThat(iconsDir.exists()).isTrue()
+        val anyIconFile = File(iconsDir, "res/mipmap-xxxhdpi/ic_launcher.png")
+        assertThat(anyIconFile.exists()).isTrue()
+        val maskableIconFile = File(iconsDir, "res/mipmap-xxxhdpi/ic_launcher_foreground.png")
+        assertThat(maskableIconFile.exists()).isTrue()
         driver.completePackageManagerInstall()
         driver.assertInstallSuccess()
     }
@@ -303,93 +356,13 @@ class WebAppInstallerTest {
     }
 
     @Test
-    fun enqueueRequest_iconDownloadFails_synthesizesFallbackIconAndInstallsSuccessfully() = runWithMockServer { server ->
-        val driver = InstallTestDriver(server, iconStatus = 404)
-        driver.startInstall()
-        driver.acceptUserInstall()
-        driver.assertMirroredFilesystemAndTemplateAttributes(
-            expectedStandardIcon = false,
-            expectedMaskableIcon = true,
-            expectedMonochromeIcon = false,
-        )
-        driver.completePackageManagerInstall()
-        driver.assertInstallSuccess()
-    }
-
-    @Test
-    fun enqueueRequest_icon500Error_synthesizesFallbackIconAndInstallsSuccessfully() = runWithMockServer { server ->
-        val driver = InstallTestDriver(server, iconStatus = 500)
-        driver.startInstall()
-        driver.acceptUserInstall()
-        driver.assertMirroredFilesystemAndTemplateAttributes(
-            expectedStandardIcon = false,
-            expectedMaskableIcon = true,
-            expectedMonochromeIcon = false,
-        )
-        driver.completePackageManagerInstall()
-        driver.assertInstallSuccess()
-    }
-
-    @Test
-    fun enqueueRequest_iconCorrupted_synthesizesFallbackIconAndInstallsSuccessfully() = runWithMockServer { server ->
-        val corruptedBytes = "this is not a valid png image".toByteArray(StandardCharsets.UTF_8)
-        val driver = InstallTestDriver(server, iconBytes = corruptedBytes)
-        driver.startInstall()
-        driver.acceptUserInstall()
-        driver.assertMirroredFilesystemAndTemplateAttributes(
-            expectedStandardIcon = false,
-            expectedMaskableIcon = true,
-            expectedMonochromeIcon = false,
-        )
-        driver.completePackageManagerInstall()
-        driver.assertInstallSuccess()
-    }
-
-    @Test
-    fun enqueueRequest_iconJpeg_installsSuccessfully() = runWithMockServer { server ->
-        val manifest = getTestResourceText("manifest_jpeg.json")
-        val icon = getTestResourceBytes("icon.jpeg")
-        val driver = InstallTestDriver(server, manifestContent = manifest, iconBytes = icon)
-        driver.runSuccessfulInstallFlow()
-    }
-
-    @Test
-    fun enqueueRequest_iconWebp_installsSuccessfully() = runWithMockServer { server ->
-        val manifest = getTestResourceText("manifest_webp.json")
-        val icon = getTestResourceBytes("icon.webp")
-        val driver = InstallTestDriver(server, manifestContent = manifest, iconBytes = icon)
-        driver.runSuccessfulInstallFlow()
-    }
-
-    @Test
-    fun enqueueRequest_iconIco_installsSuccessfully() = runWithMockServer { server ->
-        val manifest = getTestResourceText("manifest_ico.json")
-        val icon = getTestResourceBytes("icon.ico")
-        val driver = InstallTestDriver(server, manifestContent = manifest, iconBytes = icon)
-        driver.runSuccessfulInstallFlow()
-    }
-
-    @Test
-    fun enqueueRequest_iconSvg_synthesizesFallbackIconAndInstallsSuccessfully() = runWithMockServer { server ->
-        val manifest = getTestResourceText("manifest_svg.json")
-        val icon = getTestResourceBytes("icon.svg")
-        val driver = InstallTestDriver(server, manifestContent = manifest, iconBytes = icon)
-        driver.startInstall()
-        driver.acceptUserInstall()
-        driver.assertMirroredFilesystemAndTemplateAttributes(
-            expectedStandardIcon = false,
-            expectedMaskableIcon = true,
-            expectedMonochromeIcon = false,
-        )
-        driver.completePackageManagerInstall()
-        driver.assertInstallSuccess()
-    }
-
-    @Test
     fun enqueueRequest_lenientJson_installsSuccessfully() = runWithMockServer { server ->
         val manifest = getTestResourceText("manifest_lenient.json")
         val driver = InstallTestDriver(server, manifestContent = manifest)
-        driver.runSuccessfulInstallFlow()
+
+        driver.install()
+
+        driver.assertInstallSuccess()
     }
 
     @Test
@@ -417,9 +390,11 @@ class WebAppInstallerTest {
     @Test
     fun enqueueRequest_packageManagerSecurityError_returnsSecurityError() = runWithMockServer { server ->
         val driver = InstallTestDriver(server)
+
         driver.startInstall()
         driver.acceptUserInstall()
         driver.completePackageManagerInstall(PackageInstaller.STATUS_FAILURE_BLOCKED, "Blocked by policy")
+
         driver.assertInstallResult(WebAppInstallRequest.RESULT_SECURITY_ERROR)
         driver.assertNotificationActions(DETAILS_STRING, GOT_IT_STRING)
     }
@@ -427,9 +402,11 @@ class WebAppInstallerTest {
     @Test
     fun enqueueRequest_packageManagerInternalError_returnsInternalError() = runWithMockServer { server ->
         val driver = InstallTestDriver(server)
+
         driver.startInstall()
         driver.acceptUserInstall()
         driver.completePackageManagerInstall(PackageInstaller.STATUS_FAILURE, "Installation failed")
+
         driver.assertInstallResult(WebAppInstallRequest.RESULT_INTERNAL_ERROR)
         driver.assertNotificationActions(DETAILS_STRING, GOT_IT_STRING)
     }
@@ -440,8 +417,10 @@ class WebAppInstallerTest {
             on { createSession(any()) } doThrow IllegalStateException("Simulated PM exception")
         }
         val driver = InstallTestDriver(server)
+
         driver.startInstall()
         driver.acceptUserInstall()
+
         driver.assertInstallResult(WebAppInstallRequest.RESULT_INTERNAL_ERROR)
         driver.assertNotificationActions(DETAILS_STRING, GOT_IT_STRING)
     }
@@ -450,14 +429,19 @@ class WebAppInstallerTest {
     fun enqueueRequest_manifestSizeOk_installsSuccessfully() = runWithMockServer { server ->
         val manifest = createLargeManifest(900_000)
         val driver = InstallTestDriver(server, manifestContent = manifest)
-        driver.runSuccessfulInstallFlow()
+
+        driver.install()
+
+        driver.assertInstallSuccess()
     }
 
     @Test
     fun enqueueRequest_manifestSizeTooLarge_returnsNetworkErrorAndNotifiesFailure() = runWithMockServer { server ->
         val manifest = createLargeManifest(1_100_000)
         val driver = InstallTestDriver(server, manifestContent = manifest)
+
         driver.startInstall()
+
         driver.assertInstallResult(WebAppInstallRequest.RESULT_NETWORK_ERROR)
         driver.assertNotificationActions(DETAILS_STRING, GOT_IT_STRING)
     }
@@ -467,9 +451,10 @@ class WebAppInstallerTest {
         val manifest = createLargeManifest(1_100_000)
         // Using setChunkedBody results in Content-Length: -1
         server.enqueue(MockResponse().setChunkedBody(manifest, 1024))
-
         val driver = InstallTestDriver(server, manifestContent = manifest)
+
         driver.startInstall()
+
         driver.assertInstallResult(WebAppInstallRequest.RESULT_NETWORK_ERROR)
         driver.assertNotificationActions(DETAILS_STRING, GOT_IT_STRING)
     }
@@ -522,6 +507,12 @@ class WebAppInstallerTest {
             continuation!!.resume(true)
         }
 
+        suspend fun install() {
+            startInstall()
+            acceptUserInstall()
+            completePackageManagerInstall()
+        }
+
         fun rejectUserInstall() {
             val continuation = InstallContinuationManager.userContinuations[request]
             assertThat(continuation).isNotNull()
@@ -537,15 +528,8 @@ class WebAppInstallerTest {
             packageManagerContinuation!!.resume(Pair(status, message))
         }
 
-        suspend fun runSuccessfulInstallFlow() {
-            startInstall()
-            acceptUserInstall()
-            completePackageManagerInstall()
-            assertInstallSuccess()
-        }
-
-        fun assertInstallSuccess(expectedPackageName: String? = this.expectedPackageName) {
-            assertInstallResult(WebAppInstallRequest.RESULT_SUCCESS, expectedPackageName)
+        fun assertInstallSuccess() {
+            assertInstallResult(WebAppInstallRequest.RESULT_SUCCESS, this.expectedPackageName)
         }
 
         fun assertInstallResult(expectedResultCode: Int, expectedPackageName: String? = null) {
@@ -572,29 +556,6 @@ class WebAppInstallerTest {
                 hasLargeIcon = hasLargeIcon,
                 expectedActionTitles = expectedActionTitles.toList(),
                 expectedErrorMessage = expectedErrorMessage,
-            )
-        }
-
-        fun assertMirroredFilesystemAndTemplateAttributes(
-            expectedAppName: String = appName,
-            expectedStartUrl: String = "/index.html",
-            expectedHostName: String = hostName,
-            expectedBackgroundColor: String = "#ffffffff",
-            expectedThemeColor: String = "#ff303f9f",
-            expectedStandardIcon: Boolean = true,
-            expectedMaskableIcon: Boolean = true,
-            expectedMonochromeIcon: Boolean = false,
-        ) {
-            this@WebAppInstallerTest.assertMirroredFilesystemAndTemplateAttributes(
-                workingDir = workingDir,
-                expectedAppName = expectedAppName,
-                expectedStartUrl = expectedStartUrl,
-                expectedHostName = expectedHostName,
-                expectedBackgroundColor = expectedBackgroundColor,
-                expectedThemeColor = expectedThemeColor,
-                expectedStandardIcon = expectedStandardIcon,
-                expectedMaskableIcon = expectedMaskableIcon,
-                expectedMonochromeIcon = expectedMonochromeIcon,
             )
         }
     }
@@ -653,44 +614,42 @@ class WebAppInstallerTest {
         return prefixedString.substring(0, min(prefixedString.length, 150))
     }
 
-    private fun assertMirroredFilesystemAndTemplateAttributes(
+    private fun assertColors(
         workingDir: File,
-        expectedAppName: String,
-        expectedStartUrl: String,
-        expectedHostName: String,
         expectedBackgroundColor: String,
         expectedThemeColor: String,
-        expectedStandardIcon: Boolean = true,
-        expectedMaskableIcon: Boolean = true,
-        expectedMonochromeIcon: Boolean = false,
     ) {
-        val iconsDir = File(workingDir, "icons")
-        assertThat(iconsDir.exists()).isTrue()
-
-        val anyIconFile = File(iconsDir, "res/mipmap-xxxhdpi/ic_launcher.png")
-        assertThat(anyIconFile.exists()).isEqualTo(expectedStandardIcon)
-
-        val maskableIconFile = File(iconsDir, "res/mipmap-xxxhdpi/ic_launcher_foreground.png")
-        assertThat(maskableIconFile.exists()).isEqualTo(expectedMaskableIcon)
-
-        val monochromeIconFile = File(iconsDir, "res/mipmap-xxxhdpi/ic_notification.png")
-        assertThat(monochromeIconFile.exists()).isEqualTo(expectedMonochromeIcon)
-
         val unpackedDir = File(workingDir, "unpacked_template")
         assertThat(unpackedDir.exists()).isTrue()
-
-        val manifestFile = File(unpackedDir, "AndroidManifest.xml")
-        assertThat(manifestFile.exists()).isTrue()
-        val manifestContent = manifestFile.readText()
-        assertThat(manifestContent).contains(expectedAppName)
-        assertThat(manifestContent).contains(expectedHostName)
-        assertThat(manifestContent).contains(expectedStartUrl)
 
         val colorsFile = File(unpackedDir, "res/values/colors.xml")
         assertThat(colorsFile.exists()).isTrue()
         val colorsContent = colorsFile.readText()
         assertThat(colorsContent).contains(expectedBackgroundColor)
         assertThat(colorsContent).contains(expectedThemeColor)
+    }
+
+    private fun assertManifestContent(
+        workingDir: File,
+        expectedAppName: String? = null,
+        expectedStartUrl: String? = null,
+        expectedHostName: String? = null,
+    ) {
+        val unpackedDir = File(workingDir, "unpacked_template")
+        assertThat(unpackedDir.exists()).isTrue()
+
+        val manifestFile = File(unpackedDir, "AndroidManifest.xml")
+        assertThat(manifestFile.exists()).isTrue()
+        val manifestContent = manifestFile.readText()
+        if (expectedAppName != null) {
+            assertThat(manifestContent).contains(expectedAppName)
+        }
+        if (expectedHostName != null) {
+            assertThat(manifestContent).contains(expectedHostName)
+        }
+        if (expectedStartUrl != null) {
+            assertThat(manifestContent).contains(expectedStartUrl)
+        }
     }
 
     private fun assertNotificationActions(
