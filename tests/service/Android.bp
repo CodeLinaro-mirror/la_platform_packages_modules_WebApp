@@ -38,9 +38,12 @@ android_test {
         "androidx.test.ext.junit",
         "androidx.test.rules",
         "truth",
+        "kotlin-test",
+        "kotlin-reflect",
         "mockito-kotlin2",
         "mockito-target-inline-minus-junit4",
         "mockwebserver",
+        "TestParameterInjector",
     ],
     jni_libs: [
         "libdexmakerjvmtiagent",

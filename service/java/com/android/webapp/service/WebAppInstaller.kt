@@ -28,17 +28,16 @@ import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
 import android.content.pm.webapp.WebAppInstallRequest
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.os.Bundle
 import android.os.Trace
 import android.util.Log
 import android.webkit.URLUtil
-import androidx.core.graphics.scale
+import com.android.webapp.service.icon.IconProcessingResult
+import com.android.webapp.service.icon.IconProcessor
+import com.android.webapp.service.icon.resolveIcons
 import com.android.webapp.service.minter.ApkInfo
 import com.android.webapp.service.minter.ApkKeyStore
 import com.android.webapp.service.minter.ApkMinter
-import com.android.webapp.service.minter.ManifestIcon
-import com.android.webapp.service.minter.MonogramIconGenerator
 import com.android.webapp.service.model.InstallRequest
 import com.android.webapp.service.model.PwaManifest
 import com.android.webapp.service.view.InstallConfirmActivity
@@ -52,7 +51,6 @@ import java.net.URI
 import java.net.URL
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
-import kotlin.math.max
 import kotlin.math.min
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
@@ -267,38 +265,29 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
                 return
             }
 
-            val (downloadSuccess, downloadedIcon) = downloadIcons(apkInfo.icons, workingDir)
-            val finalIcon =
-                if (downloadSuccess && downloadedIcon != null) {
-                    downloadedIcon
-                } else {
-                    // TODO(b/532515634): add a new atom for logging icon generation here
-                    Log.i(
-                        TAG,
-                        "Manifest icons missing or failed to download; synthesizing fallback monogram icon",
-                    )
-
-                    when (
-                        val result = generateAndSaveFallbackIcons(request.manifestUrl, workingDir)
-                    ) {
-                        is FallbackIconResult.Success -> result.dialogIcon
-                        is FallbackIconResult.Failure -> {
-                            fail(
-                                errorMessage =
-                                    context.getString(
-                                        R.string.error_generate_fallback_icons_failed
-                                    ),
-                                reason =
-                                    WebappStatsLog
-                                        .WEBAPP_INSTALLER_APP_INSTALLED__FAILURE_REASON__ICON_GENERATION_FAILURE,
-                                result = WebAppInstallRequest.RESULT_INTERNAL_ERROR,
-                                logMessage = "Failed to generate fallback icons",
-                            )
-                            return
-                        }
+            val iconResult =
+                IconProcessor.downloadAndProcessIcons(
+                    request.manifestUrl,
+                    apkInfo.icons,
+                    workingDir,
+                )
+            appIcon =
+                when (iconResult) {
+                    is IconProcessingResult.Success -> iconResult.appIcon
+                    is IconProcessingResult.Failure -> {
+                        fail(
+                            errorMessage =
+                                context.getString(R.string.error_generate_fallback_icons_failed),
+                            reason =
+                                WebappStatsLog
+                                    .WEBAPP_INSTALLER_APP_INSTALLED__FAILURE_REASON__ICON_GENERATION_FAILURE,
+                            result = WebAppInstallRequest.RESULT_INTERNAL_ERROR,
+                            logMessage = "Failed to generate fallback icons",
+                            exception = iconResult.cause,
+                        )
+                        return
                     }
                 }
-            appIcon = finalIcon
 
             updateNotification(
                 type = NotificationType.IN_PROGRESS,
@@ -309,7 +298,7 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
                 largeIcon = appIcon,
             )
 
-            if (!waitForUserConfirm(request, apkInfo, finalIcon, manifest.description)) {
+            if (!waitForUserConfirm(request, apkInfo, appIcon, manifest.description)) {
                 Log.w(TAG, "User cancelled installation")
                 logInstallResult(
                     WebappStatsLog.WEBAPP_INSTALLER_APP_INSTALLED__STATUS__INSTALL_STATUS_CANCELLED,
@@ -737,7 +726,7 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
                     DEFAULT_ORIENTATION
                 }
 
-        val icons = parseIcons(manifest, manifestUri)
+        val icons = resolveIcons(manifest, manifestUri)
 
         val xmlAttributeEscaper = XmlEscapers.xmlAttributeEscaper()
         // All string fields must be escaped to be safely written to the AndroidManifest.xml.
@@ -792,192 +781,6 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
         return prefixedString.substring(0, min(prefixedString.length, PACKAGE_NAME_MAX_LENGTH))
     }
 
-    private fun downloadIcons(icons: List<ManifestIcon>, workingDir: File): Pair<Boolean, Bitmap?> {
-        val iconsDir = File(workingDir, "icons")
-        if (!iconsDir.exists() && !iconsDir.mkdirs()) {
-            Log.e(TAG, "Failed to create icons directory")
-            return Pair(false, null)
-        }
-
-        // The icon to display in confirmation dialog and install notifications
-        var appIcon: Bitmap? = null
-        var fallbackMaskableFile: File? = null
-
-        var anySuccess = false
-        for (icon in icons) {
-            if (icon.src.isNullOrEmpty()) {
-                continue
-            }
-
-            for (size in icon.sizes.sortedByDescending { it.first * it.second }) {
-                val density = getDensityForSize(size.first)
-                val destDir = File(iconsDir, "res/mipmap-$density")
-                if (!destDir.exists() && !destDir.mkdirs()) continue
-
-                if (icon.purpose.any { it.equals("monochrome", ignoreCase = true) }) {
-                    if (downloadAndConvertIcon(icon.src, File(destDir, "ic_notification.png"))) {
-                        anySuccess = true
-                    }
-                }
-
-                if (icon.purpose.any { it.equals("maskable", ignoreCase = true) }) {
-                    val destFile = File(destDir, "ic_launcher_foreground.png")
-                    if (downloadAndConvertIcon(icon.src, destFile)) {
-                        anySuccess = true
-                        if (fallbackMaskableFile == null) {
-                            fallbackMaskableFile = destFile
-                        }
-                    }
-                }
-
-                if (
-                    icon.purpose.isEmpty() ||
-                        icon.purpose.any { it.equals("any", ignoreCase = true) }
-                ) {
-                    val destFile = File(destDir, "ic_launcher.png")
-                    if (downloadAndConvertIcon(icon.src, destFile)) {
-                        anySuccess = true
-                        if (appIcon == null) {
-                            appIcon =
-                                decodeSampledBitmapFromFile(destFile, MAX_DISPLAY_APP_ICON_SIZE)
-                        }
-                    }
-                }
-            }
-        }
-        if (appIcon == null && fallbackMaskableFile != null) {
-            appIcon = decodeSampledBitmapFromFile(fallbackMaskableFile, MAX_DISPLAY_APP_ICON_SIZE)
-        }
-        return Pair(anySuccess, appIcon)
-    }
-
-    private sealed interface FallbackIconResult {
-        data class Success(val dialogIcon: Bitmap) : FallbackIconResult
-
-        object Failure : FallbackIconResult
-    }
-
-    private fun generateAndSaveFallbackIcons(
-        manifestUrl: String,
-        workingDir: File,
-    ): FallbackIconResult {
-        try {
-            val iconsDir = File(workingDir, "icons")
-            if (!iconsDir.exists() && !iconsDir.mkdirs()) {
-                Log.e(TAG, "Failed to create icons directory")
-                return FallbackIconResult.Failure
-            }
-
-            val icons =
-                MonogramIconGenerator.generateFallbackIcons(
-                    manifestUrl,
-                    foregroundSize = MAX_ICON_DIMENSION,
-                    dialogSize = MAX_DISPLAY_APP_ICON_SIZE,
-                )
-
-            val density = getDensityForSize(MAX_ICON_DIMENSION)
-            val destDir = File(iconsDir, "res/mipmap-$density")
-            if (!destDir.exists() && !destDir.mkdirs()) {
-                Log.e(TAG, "Failed to create icons directory for density $density")
-                return FallbackIconResult.Failure
-            }
-
-            val foregroundFile = File(destDir, "ic_launcher_foreground.png")
-            foregroundFile.outputStream().use { output ->
-                icons.launcherForeground.compress(Bitmap.CompressFormat.PNG, 100, output)
-            }
-            return FallbackIconResult.Success(icons.dialogIcon)
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to generate fallback icons", e)
-            return FallbackIconResult.Failure
-        }
-    }
-
-    private fun getDensityForSize(size: Int): String {
-        return when {
-            size >= 192 -> "xxxhdpi"
-            size >= 144 -> "xxhdpi"
-            size >= 96 -> "xhdpi"
-            size >= 72 -> "hdpi"
-            else -> "mdpi"
-        }
-    }
-
-    /**
-     * Downloads the icon from the given URL and converts it to a PNG file with a maximum dimension
-     * of [MAX_ICON_DIMENSION].
-     *
-     * @param urlStr The URL of the icon to download.
-     * @param destFile The destination file to write the PNG file to.
-     * @return True if the download and conversion was successful, false otherwise.
-     */
-    private fun downloadAndConvertIcon(urlStr: String, destFile: File): Boolean {
-        var connection: HttpURLConnection? = null
-        try {
-            val url = URL(urlStr)
-            connection = url.openConnection() as HttpURLConnection
-            connection.requestMethod = "GET"
-            connection.connect()
-
-            if (connection.responseCode != HttpURLConnection.HTTP_OK) {
-                return false
-            }
-
-            // Download to a temp file first to convert the source image format into a PNG before
-            // writing to destFile.
-            val tempFile = File.createTempFile("icon", null, destFile.parentFile)
-            try {
-                connection.inputStream.use { input ->
-                    tempFile.outputStream().use { output -> input.copyTo(output) }
-                }
-                val bitmap =
-                    decodeSampledBitmapFromFile(tempFile, MAX_ICON_DIMENSION) ?: return false
-                destFile.outputStream().use { output ->
-                    bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
-                }
-                bitmap.recycle()
-                return true
-            } finally {
-                tempFile.delete()
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "Error downloading icon", e)
-            return false
-        } finally {
-            connection?.disconnect()
-        }
-    }
-
-    private fun parseIcons(manifest: PwaManifest, manifestUri: URI): List<ManifestIcon> {
-        return manifest.icons?.mapNotNull { icon ->
-            val src = icon.src
-            val resolvedSrc =
-                if (URLUtil.isNetworkUrl(src)) {
-                    src
-                } else {
-                    manifestUri.resolve(src).toString()
-                }
-
-            val sizes =
-                icon.sizes?.split(" ")?.mapNotNull { size ->
-                    val parts = size.split("x")
-                    if (parts.size == 2) {
-                        try {
-                            parts[0].toInt() to parts[1].toInt()
-                        } catch (e: NumberFormatException) {
-                            null
-                        }
-                    } else {
-                        null
-                    }
-                } ?: emptyList()
-
-            val purpose = icon.purpose?.split(" ")?.toSet() ?: emptySet()
-
-            ManifestIcon(src = resolvedSrc, type = icon.type, sizes = sizes, purpose = purpose)
-        } ?: emptyList()
-    }
-
     suspend fun queryPackage(packageName: String, callingUid: Int): Int {
         // Generate a random integer as cookie for performance trace.
         val cookie = Random.nextInt()
@@ -1002,54 +805,12 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
         private const val PACKAGE_NAME_PREFIX = "com.android.webapp"
         private const val PACKAGE_NAME_MAX_LENGTH = 150
         private const val TAG = "WebAppInstaller"
-        private const val MAX_DISPLAY_APP_ICON_SIZE = 256
-        // Limit the downloaded icon to 512x512 according to Google Play recommendations, see
-        // https://developer.android.com/distribute/google-play/resources/icon-design-specifications#attributes
-        private const val MAX_ICON_DIMENSION = 512
+
         private const val MAX_MANIFEST_SIZE_BYTES = 1024 * 1024L // 1 MB
         private const val MAX_QUEUE_LENGTH = 1000
         private const val PACKAGE_MANAGER_TIMEOUT_SECONDS = 600L
         private const val NOTIFICATION_CHANNEL_ID = "web_app_installation"
         private const val INSTALL_TRACE_NAME = "PerformWebAppInstall"
         private const val QUERY_TRACE_NAME = "PerformWebAppQuery"
-
-        /**
-         * Loads an image from a [File] while capping its maximum size at [maxDim]. It's used to
-         * prevent excessive memory usage while loading image files downloaded from the Internet.
-         */
-        private fun decodeSampledBitmapFromFile(file: File, maxDim: Int): Bitmap? {
-            val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeFile(file.path, options)
-
-            var w = options.outWidth
-            var h = options.outHeight
-            var inSampleSize = 1
-            // Keep dimensions >= maxDim to avoid upscaling later, but reduce memory usage.
-            // We stop when dividing by 2 would make it smaller than maxDim.
-            while (w / 2 >= maxDim && h / 2 >= maxDim) {
-                w /= 2
-                h /= 2
-                inSampleSize *= 2
-            }
-
-            options.inJustDecodeBounds = false
-            options.inSampleSize = inSampleSize
-
-            val bitmap = BitmapFactory.decodeFile(file.path, options) ?: return null
-
-            // If the bitmap is still larger than maxDim (due to power of 2 steps), scale it down
-            // exactly.
-            if (bitmap.width > maxDim || bitmap.height > maxDim) {
-                val scale = maxDim.toFloat() / max(bitmap.width, bitmap.height)
-                val scaledWidth = (bitmap.width * scale).toInt()
-                val scaledHeight = (bitmap.height * scale).toInt()
-                val scaled = bitmap.scale(scaledWidth, scaledHeight)
-                if (scaled != bitmap) {
-                    bitmap.recycle()
-                }
-                return scaled
-            }
-            return bitmap
-        }
     }
 }
