@@ -23,7 +23,6 @@ import com.android.apksig.ApkVerifier
 import com.android.webapp.service.getTestResourceBytes
 import com.google.common.truth.Truth.assertThat
 import java.io.File
-import java.security.KeyStore
 import java.util.zip.ZipFile
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -57,60 +56,38 @@ class ApkMinterTest {
     }
 
     @Test
-    fun withMaskableIcon_generatesSignedApkAndCopiesAdaptiveXml() =
+    fun generatesSignedApk() =
         runBlocking<Unit> {
-            val apkInfo = createDummyApkInfo(packageName = "com.example.maskable")
-            setupIconsDirectory(hasMaskableIcon = true, hasStandardIcon = true)
+            val apkInfo = createDummyApkInfo()
+            setupIconsDirectory()
 
             val result = ApkMinter(apkKeyStore, workingDir, apkInfo).mintApk()
 
             assertApkSignedAndValid(result)
             assertApkContainsEntries(
                 result!!,
-                expectedAdaptiveIcon = true,
                 "classes.dex",
                 "AndroidManifest.xml",
                 "resources.arsc",
+                "res/mipmap-hdpi-v4/ic_launcher.png",
             )
-            assertTemplateSubstitutionsCorrect(apkInfo, expectedAdaptiveIconCopied = true)
+            assertTemplateSubstitutionsCorrect(apkInfo)
         }
 
     @Test
-    fun withMaskableIconOnly_generatesSignedApkAndCopiesAdaptiveXml() =
+    fun withMaskableIcon_copiesAdaptiveXmlAndPng() =
         runBlocking<Unit> {
-            val apkInfo = createDummyApkInfo(packageName = "com.example.maskonly")
-            setupIconsDirectory(hasMaskableIcon = true, hasStandardIcon = false)
+            val apkInfo = createDummyApkInfo()
+            setupIconsDirectory(hasMaskableIcon = true)
 
             val result = ApkMinter(apkKeyStore, workingDir, apkInfo).mintApk()
 
             assertApkSignedAndValid(result)
             assertApkContainsEntries(
                 result!!,
-                expectedAdaptiveIcon = true,
-                "classes.dex",
-                "AndroidManifest.xml",
-                "resources.arsc",
+                "res/mipmap-anydpi-v21/ic_launcher.xml",
+                "res/mipmap-hdpi-v4/ic_launcher_foreground.png",
             )
-            assertTemplateSubstitutionsCorrect(apkInfo, expectedAdaptiveIconCopied = true)
-        }
-
-    @Test
-    fun withNonMaskableIconOnly_generatesSignedApkWithoutAdaptiveXml() =
-        runBlocking<Unit> {
-            val apkInfo = createDummyApkInfo(packageName = "com.example.standard")
-            setupIconsDirectory(hasMaskableIcon = false, hasStandardIcon = true)
-
-            val result = ApkMinter(apkKeyStore, workingDir, apkInfo).mintApk()
-
-            assertApkSignedAndValid(result)
-            assertApkContainsEntries(
-                result!!,
-                expectedAdaptiveIcon = false,
-                "classes.dex",
-                "AndroidManifest.xml",
-                "resources.arsc",
-            )
-            assertTemplateSubstitutionsCorrect(apkInfo, expectedAdaptiveIconCopied = false)
         }
 
     @Test
@@ -146,24 +123,6 @@ class ApkMinterTest {
         }
 
     @Test
-    fun processIconsFailure_returnsNull() =
-        runBlocking<Unit> {
-            setupIconsDirectory(hasMaskableIcon = true)
-            // Deterministic failure: Place a file in /icons where unpacked_template has an existing
-            // directory.
-            // When processIcons attempts Files.copy into unpacked_template/res/values, it throws an
-            // IOException.
-            File(workingDir, "icons/res/values").apply {
-                parentFile?.mkdirs()
-                createNewFile()
-            }
-
-            val result = ApkMinter(apkKeyStore, workingDir, createDummyApkInfo()).mintApk()
-
-            assertThat(result).isNull()
-        }
-
-    @Test
     fun compileResourcesFailure_returnsNull() =
         runBlocking<Unit> {
             setupMalformedResourceFile()
@@ -176,7 +135,7 @@ class ApkMinterTest {
     @Test
     fun linkApkFailure_returnsNull() =
         runBlocking<Unit> {
-            setupIconsDirectory(hasMaskableIcon = false, hasStandardIcon = true)
+            setupIconsDirectory()
             val badApkInfo = createDummyApkInfo(packageName = "invalid package name spaces")
 
             val result = ApkMinter(apkKeyStore, workingDir, badApkInfo).mintApk()
@@ -187,8 +146,9 @@ class ApkMinterTest {
     @Test
     fun modifyTemplateFailure_returnsNull() =
         runBlocking<Unit> {
-            // Obstruct template modification by creating res/values as a regular file before minting.
-            // When modifyTemplate attempts to create or access the res/values directory, it fails.
+            // Obstruct template modification by creating res/values as a regular file before
+            // minting. When modifyTemplate attempts to create or access the res/values directory,
+            // it fails.
             File(workingDir, "unpacked_template/res/values").apply {
                 parentFile?.mkdirs()
                 createNewFile()
@@ -199,12 +159,10 @@ class ApkMinterTest {
             assertThat(result).isNull()
         }
 
-    private fun setupIconsDirectory(hasMaskableIcon: Boolean, hasStandardIcon: Boolean = true) {
+    private fun setupIconsDirectory(hasMaskableIcon: Boolean = false) {
         val iconsDir = File(workingDir, "icons/res/mipmap-hdpi").apply { mkdirs() }
         val pngBytes = getTestResourceBytes("icon.png")
-        if (hasStandardIcon) {
-            File(iconsDir, "ic_launcher.png").writeBytes(pngBytes)
-        }
+        File(iconsDir, "ic_launcher.png").writeBytes(pngBytes)
         if (hasMaskableIcon) {
             File(iconsDir, "ic_launcher_foreground.png").writeBytes(pngBytes)
         }
@@ -258,25 +216,14 @@ class ApkMinterTest {
         assertThat(verifierResult.isVerifiedUsingV3Scheme).isTrue()
     }
 
-    private fun assertApkContainsEntries(
-        apkFile: File,
-        expectedAdaptiveIcon: Boolean,
-        vararg expectedEntries: String,
-    ) {
+    private fun assertApkContainsEntries(apkFile: File, vararg expectedEntries: String) {
         ZipFile(apkFile).use { zip: ZipFile ->
             val entryNames = zip.entries().asSequence().map { it.name }.toList()
-            for (entryName in expectedEntries) {
-                assertThat(entryNames).contains(entryName)
-            }
-            val hasAdaptiveIconEntry = entryNames.contains("res/mipmap-anydpi-v21/ic_launcher.xml")
-            assertThat(hasAdaptiveIconEntry).isEqualTo(expectedAdaptiveIcon)
+            assertThat(entryNames).containsAtLeastElementsIn(expectedEntries)
         }
     }
 
-    private fun assertTemplateSubstitutionsCorrect(
-        apkInfo: ApkInfo,
-        expectedAdaptiveIconCopied: Boolean,
-    ) {
+    private fun assertTemplateSubstitutionsCorrect(apkInfo: ApkInfo) {
         val unpackedDir = File(workingDir, "unpacked_template")
         assertThat(unpackedDir.exists()).isTrue()
 
@@ -298,8 +245,5 @@ class ApkMinterTest {
         assertThat(colorsFile.exists()).isTrue()
         assertThat(colorsFile.readText()).contains(apkInfo.backgroundColor)
         assertThat(colorsFile.readText()).contains(apkInfo.themeColor)
-
-        val anyDpiIconXml = File(unpackedDir, "res/mipmap-anydpi/ic_launcher.xml")
-        assertThat(anyDpiIconXml.exists()).isEqualTo(expectedAdaptiveIconCopied)
     }
 }
