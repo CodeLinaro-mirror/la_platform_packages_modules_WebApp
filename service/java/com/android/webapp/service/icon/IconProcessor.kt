@@ -23,6 +23,8 @@ import androidx.core.graphics.scale
 import com.android.webapp.service.minter.ManifestIcon
 import com.android.webapp.service.minter.MonogramIconGenerator
 import com.android.webapp.service.model.PwaManifest
+import com.samskivert.mustache.Mustache
+import com.samskivert.mustache.MustacheException
 import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -80,6 +82,7 @@ object IconProcessor {
     private const val MAX_DISPLAY_APP_ICON_SIZE = 256
     private const val MAX_ICON_DIMENSION = 512
     private const val HTTP_TIMEOUT_MS = 10000
+    private const val MONOCHROME_ICON_FILENAME = "ic_launcher_monochrome.png"
 
     /**
      * Downloads and converts manifest icons to [workingDir]/icons/mipmap-$density/... If network
@@ -120,7 +123,7 @@ object IconProcessor {
                 }
 
                 if (icon.purpose.any { it.equals("monochrome", ignoreCase = true) }) {
-                    if (downloadAndConvertIcon(icon.src, File(destDir, "ic_notification.png"))) {
+                    if (downloadAndConvertIcon(icon.src, File(destDir, MONOCHROME_ICON_FILENAME))) {
                         anySuccess = true
                     }
                 }
@@ -179,6 +182,13 @@ object IconProcessor {
             foregroundFile.outputStream().use { output ->
                 fallbackIcons.launcherForeground.compress(Bitmap.CompressFormat.PNG, 100, output)
             }
+            // The foreground icon is monochromatic, so we can reuse it as the monochrome icon.
+            val monochromeFile = File(destDir, MONOCHROME_ICON_FILENAME)
+            Files.copy(
+                foregroundFile.toPath(),
+                monochromeFile.toPath(),
+                StandardCopyOption.REPLACE_EXISTING,
+            )
             IconProcessingResult.Success(fallbackIcons.dialogIcon)
         } catch (e: Exception) {
             IconProcessingResult.Failure("Failed to generate fallback icon", e)
@@ -192,6 +202,7 @@ object IconProcessor {
     fun copyIconsToTemplate(workingDir: File, unpackedTemplateDir: File): Boolean {
         val iconsDir = File(workingDir, "icons")
         var hasMaskableIcon = false
+        var hasMonochromeIcon = false
         if (iconsDir.exists()) {
             iconsDir
                 .walkTopDown()
@@ -199,6 +210,8 @@ object IconProcessor {
                 .forEach { source ->
                     if (source.name == "ic_launcher_foreground.png") {
                         hasMaskableIcon = true
+                    } else if (source.name == MONOCHROME_ICON_FILENAME) {
+                        hasMonochromeIcon = true
                     }
                     val relativePath = source.relativeTo(iconsDir)
                     val dest = File(unpackedTemplateDir, relativePath.path)
@@ -226,28 +239,37 @@ object IconProcessor {
 
         // Maskable icons are used for the adaptive app icon.
         if (hasMaskableIcon) {
-            val adaptiveIconXml = File(unpackedTemplateDir, "ic_launcher.xml")
-            if (adaptiveIconXml.exists()) {
-                val destIconXml = File(unpackedTemplateDir, "res/mipmap-anydpi/ic_launcher.xml")
-                val parentFile =
-                    destIconXml.parentFile
-                        ?: run {
-                            Log.e(TAG, "Failed to get parent file for $destIconXml")
-                            return false
-                        }
-                if (!parentFile.exists()) {
-                    parentFile.mkdirs()
-                }
-                try {
-                    Files.copy(
-                        adaptiveIconXml.toPath(),
-                        destIconXml.toPath(),
-                        StandardCopyOption.REPLACE_EXISTING,
-                    )
-                } catch (e: IOException) {
-                    Log.e(TAG, "Failed to copy ic_launcher.xml", e)
-                    return false
-                }
+            val adaptiveIconXmlTemplate = File(unpackedTemplateDir, "ic_launcher.xml.mustache")
+            if (!adaptiveIconXmlTemplate.exists()) {
+                // Should never happen.
+                Log.wtf(TAG, "Adaptive icon XML template not found")
+                return false
+            }
+
+            val destIconXml = File(unpackedTemplateDir, "res/mipmap-anydpi/ic_launcher.xml")
+            val parentFile =
+                destIconXml.parentFile
+                    ?: run {
+                        Log.e(TAG, "Failed to get parent file for $destIconXml")
+                        return false
+                    }
+            if (!parentFile.exists()) {
+                parentFile.mkdirs()
+            }
+            try {
+                val iconTemplate =
+                    adaptiveIconXmlTemplate.reader().use { reader ->
+                        Mustache.compiler().compile(reader)
+                    }
+                destIconXml.writeText(
+                    iconTemplate.execute(mapOf("hasMonochromeIcon" to hasMonochromeIcon))
+                )
+            } catch (e: IOException) {
+                Log.e(TAG, "Failed to generate ic_launcher.xml", e)
+                return false
+            } catch (e: MustacheException) {
+                Log.e(TAG, "Failed to execute template for ic_launcher.xml", e)
+                return false
             }
         }
         return true

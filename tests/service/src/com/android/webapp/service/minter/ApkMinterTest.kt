@@ -78,7 +78,7 @@ class ApkMinterTest {
     fun withMaskableIcon_copiesAdaptiveXmlAndPng() =
         runBlocking<Unit> {
             val apkInfo = createDummyApkInfo()
-            setupIconsDirectory(hasMaskableIcon = true)
+            setupIconsDirectory(hasMaskableIcon = true, hasMonochromeIcon = true)
 
             val result = ApkMinter(apkKeyStore, workingDir, apkInfo).mintApk()
 
@@ -87,6 +87,7 @@ class ApkMinterTest {
                 result!!,
                 "res/mipmap-anydpi-v21/ic_launcher.xml",
                 "res/mipmap-hdpi-v4/ic_launcher_foreground.png",
+                "res/mipmap-hdpi-v4/ic_launcher_monochrome.png",
             )
         }
 
@@ -159,12 +160,18 @@ class ApkMinterTest {
             assertThat(result).isNull()
         }
 
-    private fun setupIconsDirectory(hasMaskableIcon: Boolean = false) {
+    private fun setupIconsDirectory(
+        hasMaskableIcon: Boolean = false,
+        hasMonochromeIcon: Boolean = false,
+    ) {
         val iconsDir = File(workingDir, "icons/res/mipmap-hdpi").apply { mkdirs() }
         val pngBytes = getTestResourceBytes("icon.png")
         File(iconsDir, "ic_launcher.png").writeBytes(pngBytes)
         if (hasMaskableIcon) {
             File(iconsDir, "ic_launcher_foreground.png").writeBytes(pngBytes)
+        }
+        if (hasMonochromeIcon) {
+            File(iconsDir, "ic_launcher_monochrome.png").writeBytes(pngBytes)
         }
     }
 

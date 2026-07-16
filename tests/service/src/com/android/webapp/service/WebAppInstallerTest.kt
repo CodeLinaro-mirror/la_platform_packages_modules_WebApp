@@ -321,6 +321,8 @@ class WebAppInstallerTest {
         assertThat(anyIconFile.exists()).isTrue()
         val maskableIconFile = File(iconsDir, "res/mipmap-xxxhdpi/ic_launcher_foreground.png")
         assertThat(maskableIconFile.exists()).isTrue()
+        val monochromeIconFile = File(iconsDir, "res/mipmap-xxxhdpi/ic_launcher_monochrome.png")
+        assertThat(monochromeIconFile.exists()).isTrue()
         driver.completePackageManagerInstall()
         driver.assertInstallSuccess()
     }

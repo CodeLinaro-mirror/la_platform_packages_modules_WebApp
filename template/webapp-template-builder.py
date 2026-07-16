@@ -28,7 +28,7 @@ Expected args in order:
 1. webapp-template.zip: The output zip template bundle
 2. AndroidManifest.xml.mustache: The AndroidManifest.xml Mustache template
 3. colors.xml.mustache: The colors.xml Mustache template
-4. ic_launcher.xml: The adaptive icon xml
+4. ic_launcher.xml.mustache: The adaptive icon xml mustache
 5. WebAppTemplate.apk: The template APK containing classes.dex
 6. res-ids.txt: The stable resource IDs file
 7+. res/...: One or more resource files
@@ -56,8 +56,8 @@ def main():
         print_usage_and_exit()
 
     ic_launcher = sys.argv[4]
-    if os.path.basename(ic_launcher) != 'ic_launcher.xml':
-        print(f'Arg 4 must be ic_launcher.xml, but is {ic_launcher}', file=sys.stderr)
+    if os.path.basename(ic_launcher) != 'ic_launcher.xml.mustache':
+        print(f'Arg 4 must be ic_launcher.xml.mustache, but is {ic_launcher}', file=sys.stderr)
         print_usage_and_exit()
 
     template_apk = sys.argv[5]
@@ -81,8 +81,8 @@ def main():
         _write_file_to_zip(android_manifest, 'AndroidManifest.xml.mustache', out)
         _write_file_to_zip(colors_xml, 'colors.xml.mustache', out)
 
-        # 2. ic_launcher.xml for adaptive icon
-        _write_file_to_zip(ic_launcher, 'ic_launcher.xml', out)
+        # 2. ic_launcher.xml.mustache for adaptive icon
+        _write_file_to_zip(ic_launcher, 'ic_launcher.xml.mustache', out)
 
         # 3. res-ids.txt for stable resource IDs
         _write_file_to_zip(res_ids, 'res-ids.txt', out)
