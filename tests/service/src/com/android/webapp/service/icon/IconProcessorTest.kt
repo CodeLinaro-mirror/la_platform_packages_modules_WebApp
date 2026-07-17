@@ -16,6 +16,7 @@
 package com.android.webapp.service.icon
 
 import com.android.webapp.service.getTestResourceBytes
+import com.android.webapp.service.getTestResourceText
 import com.android.webapp.service.minter.ManifestIcon
 import com.android.webapp.service.model.PwaManifest
 import com.android.webapp.service.model.PwaManifestIcon
@@ -151,7 +152,7 @@ class IconProcessorTest {
         val destDir = File(workingDir, "icons/res/mipmap-xxxhdpi")
         destDir.assertExists("ic_launcher.png")
         destDir.assertExists("ic_launcher_foreground.png")
-        destDir.assertExists("ic_notification.png")
+        destDir.assertExists("ic_launcher_monochrome.png")
     }
 
     @Test
@@ -198,6 +199,7 @@ class IconProcessorTest {
         assertIs<IconProcessingResult.Success>(result)
         assertThat(result.appIcon).isNotNull()
         workingDir.assertExists("icons/res/mipmap-xxxhdpi/ic_launcher_foreground.png")
+        workingDir.assertExists("icons/res/mipmap-xxxhdpi/ic_launcher_monochrome.png")
     }
 
     @Test
@@ -208,6 +210,7 @@ class IconProcessorTest {
 
         assertIs<IconProcessingResult.Success>(result)
         workingDir.assertExists("icons/res/mipmap-xxxhdpi/ic_launcher_foreground.png")
+        workingDir.assertExists("icons/res/mipmap-xxxhdpi/ic_launcher_monochrome.png")
     }
 
     @Test
@@ -219,6 +222,7 @@ class IconProcessorTest {
 
         assertIs<IconProcessingResult.Success>(result)
         workingDir.assertExists("icons/res/mipmap-xxxhdpi/ic_launcher_foreground.png")
+        workingDir.assertExists("icons/res/mipmap-xxxhdpi/ic_launcher_monochrome.png")
     }
 
     @Test
@@ -235,6 +239,7 @@ class IconProcessorTest {
 
         assertIs<IconProcessingResult.Success>(result)
         workingDir.assertExists("icons/res/mipmap-xxxhdpi/ic_launcher_foreground.png")
+        workingDir.assertExists("icons/res/mipmap-xxxhdpi/ic_launcher_monochrome.png")
     }
 
     @Test
@@ -297,6 +302,7 @@ class IconProcessorTest {
 
         assertIs<IconProcessingResult.Success>(result)
         workingDir.assertExists("icons/res/mipmap-xxxhdpi/ic_launcher_foreground.png")
+        workingDir.assertExists("icons/res/mipmap-xxxhdpi/ic_launcher_monochrome.png")
     }
 
     @Test
@@ -347,6 +353,34 @@ class IconProcessorTest {
             .isTrue()
     }
 
+    @Test
+    fun copyIconsToTemplate_withMonochromeIcon_rendersAdaptiveXmlWithMonochromeTag() {
+        val unpackedTemplate =
+            mockProcessedIconsAndTemplate(
+                "ic_launcher_foreground.png",
+                "ic_launcher_monochrome.png",
+            )
+
+        val success = IconProcessor.copyIconsToTemplate(workingDir, unpackedTemplate)
+
+        assertThat(success).isTrue()
+        unpackedTemplate.assertExists("res/mipmap-anydpi/ic_launcher.xml")
+        val xmlContent = File(unpackedTemplate, "res/mipmap-anydpi/ic_launcher.xml").readText()
+        assertThat(xmlContent).contains("<monochrome")
+    }
+
+    @Test
+    fun copyIconsToTemplate_withoutMonochromeIcon_rendersAdaptiveXmlWithoutMonochromeTag() {
+        val unpackedTemplate = mockProcessedIconsAndTemplate("ic_launcher_foreground.png")
+
+        val success = IconProcessor.copyIconsToTemplate(workingDir, unpackedTemplate)
+
+        assertThat(success).isTrue()
+        unpackedTemplate.assertExists("res/mipmap-anydpi/ic_launcher.xml")
+        val xmlContent = File(unpackedTemplate, "res/mipmap-anydpi/ic_launcher.xml").readText()
+        assertThat(xmlContent).doesNotContain("<monochrome")
+    }
+
     private fun File.assertExists(relativePath: String) {
         assertThat(File(this, relativePath).exists()).isTrue()
     }
@@ -361,7 +395,8 @@ class IconProcessorTest {
             File(iconsDir, name).writeBytes(getTestResourceBytes("icon.png"))
         }
         val unpackedTemplate = File(workingDir, "unpacked_template").apply { mkdirs() }
-        File(unpackedTemplate, "ic_launcher.xml").createNewFile()
+        val templateText = getTestResourceText("ic_launcher.xml.mustache")
+        File(unpackedTemplate, "ic_launcher.xml.mustache").writeText(templateText)
         return unpackedTemplate
     }
 
