@@ -16,6 +16,14 @@ package {
     default_applicable_licenses: ["Android-Apache-2.0"],
 }
 
+// Expose the Mustache template so that it can be used in tests.
+filegroup {
+    name: "webapp-template-ic-launcher-mustache",
+    srcs: [
+        "ic_launcher.xml.mustache",
+    ],
+}
+
 android_app {
     name: "WebAppTemplate",
     resource_dirs: ["res"],
@@ -53,7 +61,7 @@ genrule {
     device_common_srcs: [
         "AndroidManifest.xml.mustache",
         "colors.xml.mustache",
-        "ic_launcher.xml",
+        "ic_launcher.xml.mustache",
         // This comment prevents bpfmt from sorting the files incorrectly.
         ":WebAppTemplate",
         ":WebAppTemplate{.res-ids.txt}",

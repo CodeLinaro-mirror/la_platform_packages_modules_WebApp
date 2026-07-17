@@ -56,6 +56,7 @@ android_test {
     java_resource_dirs: ["resources"],
     java_resources: [
         ":WebAppServiceTestHelperApp",
+        ":webapp-template-ic-launcher-mustache",
     ],
     test_suites: ["general-tests"],
 }
