@@ -43,7 +43,6 @@ import com.android.webapp.service.model.PwaManifest
 import com.android.webapp.service.view.InstallConfirmActivity
 import com.android.webapp.service.view.InstallErrorActivity
 import com.google.common.io.ByteStreams
-import com.google.common.xml.XmlEscapers
 import java.io.File
 import java.io.FileInputStream
 import java.net.HttpURLConnection
@@ -728,31 +727,28 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
 
         val icons = resolveIcons(manifest, manifestUri)
 
-        val xmlAttributeEscaper = XmlEscapers.xmlAttributeEscaper()
-        // All string fields must be escaped to be safely written to the AndroidManifest.xml.
+        // The values are stored raw in ApkInfo and Mustache will automatically HTML-escape
+        // them when rendering the AndroidManifest.xml template.
         return ApkInfo(
-            appName = xmlAttributeEscaper.escape(appName),
-            packageName =
-                xmlAttributeEscaper.escape(
-                    generatePackageName(request.callingPackage, request.manifestUrl)
-                ),
-            manifestUrl = xmlAttributeEscaper.escape(request.manifestUrl),
-            startUrl = xmlAttributeEscaper.escape(startUrl),
-            hostName = xmlAttributeEscaper.escape(manifestUri.host),
-            sdkVersion = xmlAttributeEscaper.escape(APK_SDK_VERSION),
+            appName = appName,
+            packageName = generatePackageName(request.callingPackage, request.manifestUrl),
+            manifestUrl = request.manifestUrl,
+            startUrl = startUrl,
+            hostName = manifestUri.host ?: "",
+            sdkVersion = APK_SDK_VERSION,
             displayModeFullscreen = displayMode == "fullscreen",
             displayModeFullscreenSticky = displayMode == "fullscreen-sticky",
             displayModeMinimalUi = displayMode == "minimal-ui",
             displayModeBrowser = displayMode == "browser",
-            backgroundColor = xmlAttributeEscaper.escape(backgroundColor),
-            themeColor = xmlAttributeEscaper.escape(themeColor),
-            themeColorDark = xmlAttributeEscaper.escape(themeColorDark),
-            navigationColor = xmlAttributeEscaper.escape(navigationColor),
-            navigationColorDark = xmlAttributeEscaper.escape(navigationColorDark),
-            orientation = xmlAttributeEscaper.escape(orientation),
+            backgroundColor = backgroundColor,
+            themeColor = themeColor,
+            themeColorDark = themeColorDark,
+            navigationColor = navigationColor,
+            navigationColorDark = navigationColorDark,
+            orientation = orientation,
             icons = icons,
-            launchingBrowser = xmlAttributeEscaper.escape(request.callingPackage),
-            launchingBrowserName = xmlAttributeEscaper.escape(request.callingAppName.toString()),
+            launchingBrowser = request.callingPackage,
+            launchingBrowserName = request.callingAppName.toString(),
         )
     }
 

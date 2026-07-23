@@ -481,6 +481,28 @@ class WebAppInstallerTest {
         assertThat(result).isEqualTo(WebAppQueryRequest.RESULT_INTERNAL_ERROR)
     }
 
+    @Test
+    fun enqueueRequest_appNameWithAmpersand_isStoredRawAndEscapedByMustacheInManifest() =
+        runWithMockServer { server ->
+            val driver =
+                InstallTestDriver(
+                    server,
+                    manifestContent = getTestResourceText("manifest_empty.json"),
+                    appName = "A & B", // The name coming from the request
+                )
+
+            driver.startInstall()
+            driver.acceptUserInstall()
+
+            // Verify that the manifest has the XML escaped ampersand
+            assertManifestContent(driver.workingDir, expectedAppName = "A &amp; B")
+
+            driver.completePackageManagerInstall()
+
+            // Notification should use the unescaped name "A & B"
+            driver.assertNotificationAppName("A & B")
+        }
+
     private inner class InstallTestDriver(
         val server: MockWebServer,
         manifestContent: String = getTestResourceText("manifest.json"),
@@ -540,6 +562,17 @@ class WebAppInstallerTest {
 
         fun assertNotificationActions(vararg expectedActionTitles: String) {
             this@WebAppInstallerTest.assertNotificationActions(request.hashCode(), expectedActionTitles.toList())
+        }
+
+        fun assertNotificationAppName(expectedAppName: String) {
+            val captor = argumentCaptor<Notification>()
+            verify(notificationManager, atLeastOnce()).notify(eq(request.hashCode()), captor.capture())
+            val lastNotification = captor.lastValue
+            assertThat(lastNotification).isNotNull()
+
+            val expectedTitle = mockContext.getString(R.string.notification_installed, expectedAppName)
+            assertThat(lastNotification.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString())
+                .isEqualTo(expectedTitle)
         }
 
         fun assertFinalNotificationState(

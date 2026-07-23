@@ -16,6 +16,13 @@
 
 package com.android.webapp.service.minter
 
+import androidx.annotation.Keep
+
+/**
+ * Data model for WebApp APK metadata used by Mustache template rendering. Annotated with @Keep to
+ * prevent R8 from shrinking or stripping properties accessed reflectively by Mustache.
+ */
+@Keep
 data class ApkInfo(
     val appName: String,
     val packageName: String,
@@ -38,6 +45,7 @@ data class ApkInfo(
     val launchingBrowserName: String,
 )
 
+@Keep
 data class ManifestIcon(
     val src: String?,
     val type: String?,
