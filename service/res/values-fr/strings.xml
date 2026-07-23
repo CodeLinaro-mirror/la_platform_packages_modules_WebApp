@@ -36,22 +36,13 @@
     <string name="notification_action_details" msgid="1635171309115247633">"Détails"</string>
     <string name="notification_action_got_it" msgid="8613438892131917608">"OK"</string>
     <string name="error_dialog_title" msgid="3182308551064611376">"Échec de l\'installation"</string>
-    <!-- no translation found for error_fetch_manifest_failed (1026469671386043143) -->
-    <skip />
-    <!-- no translation found for error_generate_fallback_icons_failed (7258199826112800774) -->
-    <skip />
-    <!-- no translation found for error_mint_apk_failed (351486538891949461) -->
-    <skip />
-    <!-- no translation found for error_package_manager_timeout (2386891395923710776) -->
-    <skip />
-    <!-- no translation found for error_installation_failed_status (6437610462752259474) -->
-    <skip />
-    <!-- no translation found for error_installation_failed_status_with_message (7127337789186856010) -->
-    <skip />
-    <!-- no translation found for error_delete_working_dir_failed (1827017832333974888) -->
-    <skip />
-    <!-- no translation found for error_create_working_dir_failed (1555606233669400168) -->
-    <skip />
-    <!-- no translation found for error_mint_and_install_apk_failed (1519716911074579183) -->
-    <skip />
+    <string name="error_fetch_manifest_failed" msgid="1026469671386043143">"Échec de la récupération et de l\'analyse du fichier manifeste"</string>
+    <string name="error_generate_fallback_icons_failed" msgid="7258199826112800774">"Échec de la génération des icônes de remplacement"</string>
+    <string name="error_mint_apk_failed" msgid="351486538891949461">"Échec de la création de l\'APK"</string>
+    <string name="error_package_manager_timeout" msgid="2386891395923710776">"Délai d\'attente dépassé pour le gestionnaire de paquets"</string>
+    <string name="error_installation_failed_status" msgid="6437610462752259474">"Échec de l\'installation avec l\'état <xliff:g id="STATUS">%1$d</xliff:g>"</string>
+    <string name="error_installation_failed_status_with_message" msgid="7127337789186856010">"Échec de l\'installation avec l\'état <xliff:g id="STATUS">%1$d</xliff:g> et le message : <xliff:g id="MESSAGE">%2$s</xliff:g>"</string>
+    <string name="error_delete_working_dir_failed" msgid="1827017832333974888">"Échec de la suppression du répertoire de travail existant"</string>
+    <string name="error_create_working_dir_failed" msgid="1555606233669400168">"Échec de la création du répertoire de travail"</string>
+    <string name="error_mint_and_install_apk_failed" msgid="1519716911074579183">"Échec de la création et de l\'installation de l\'APK"</string>
 </resources>
