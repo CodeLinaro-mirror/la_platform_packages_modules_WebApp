@@ -65,6 +65,12 @@ abstract class WebAppTestBase {
         }
         SystemUtil.runShellCommand("settings put global enable_webapp_minter 1")
 
+        // Adopt FORCE_USE_LOOPBACK_INTERFACE so that WebAppService can connect to the CtsTestServer across UIDs
+        // Also adopt INTERACT_ACROSS_USERS_FULL to maintain cross-user compatibility during CTS testing on HSUM devices
+        InstrumentationRegistry.getInstrumentation().getUiAutomation().adoptShellPermissionIdentity(
+            "android.permission.FORCE_USE_LOOPBACK_INTERFACE",
+            "android.permission.INTERACT_ACROSS_USERS_FULL"
+        )
         testServer = CtsTestServer(context)
         uiDevice = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
 
@@ -105,6 +111,9 @@ abstract class WebAppTestBase {
         // Handle both AOSP and Google package names
         uiDevice.executeShellCommand("am force-stop com.android.webapp.service")
         uiDevice.executeShellCommand("am force-stop com.google.android.webapp.service")
+
+        // Drop the adopted shell permission identity for loopback interface
+        InstrumentationRegistry.getInstrumentation().getUiAutomation().dropShellPermissionIdentity()
     }
 
     protected fun installWebApp(

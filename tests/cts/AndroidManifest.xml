@@ -22,6 +22,11 @@
         <package android:name="android.webapp.tests.ineligible" />
     </queries>
 
+    <!-- Required to bypass cross-UID loopback protections when WebAppService fetches the manifest from our internal CtsTestServer -->
+    <uses-permission android:name="android.permission.FORCE_USE_LOOPBACK_INTERFACE" />
+    <!-- Required to maintain cross-user compatibility during CTS testing on HSUM devices -->
+    <uses-permission android:name="android.permission.INTERACT_ACROSS_USERS_FULL" />
+
     <application android:networkSecurityConfig="@xml/network_security_config">
         <uses-library android:name="android.test.runner" />
         <uses-library android:name="org.apache.http.legacy" android:required="false" />
