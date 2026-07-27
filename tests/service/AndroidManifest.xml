@@ -8,6 +8,10 @@
     <!-- Required to allow JVMTI agent attachment for Mockito inline mocking. -->
     <application android:debuggable="true">
         <uses-library android:name="android.test.runner" />
+        <activity
+            android:name="com.android.webapp.service.view.InstallErrorTestActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.DeviceDefault.Light"/>
     </application>
 
     <instrumentation android:name="androidx.test.runner.AndroidJUnitRunner"
