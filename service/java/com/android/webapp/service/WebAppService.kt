@@ -24,6 +24,7 @@ import android.content.pm.webapp.WebAppQueryRequest
 import android.os.IBinder
 import android.provider.Settings
 import android.util.Log
+import androidx.annotation.VisibleForTesting
 import androidx.core.net.toUri
 import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
@@ -202,7 +203,17 @@ class WebAppService : LifecycleService() {
         }
 
     private val installerScope = CoroutineScope(Dispatchers.Default + SupervisorJob())
-    private val installer: WebAppInstaller by lazy { WebAppInstaller(this, installerScope) }
+    private var installerForTesting: WebAppInstaller? = null
+    private val realInstaller: WebAppInstaller by lazy {
+        WebAppInstaller(this, installerScope)
+    }
+    private val installer: WebAppInstaller
+        get() = installerForTesting ?: realInstaller
+
+    @VisibleForTesting
+    fun setInstallerForTesting(installer: WebAppInstaller) {
+        installerForTesting = installer
+    }
 
     override fun onBind(intent: Intent): IBinder {
         super.onBind(intent)
