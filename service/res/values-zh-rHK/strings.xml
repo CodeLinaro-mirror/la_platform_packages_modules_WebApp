@@ -36,22 +36,13 @@
     <string name="notification_action_details" msgid="1635171309115247633">"詳情"</string>
     <string name="notification_action_got_it" msgid="8613438892131917608">"知道了"</string>
     <string name="error_dialog_title" msgid="3182308551064611376">"安裝失敗"</string>
-    <!-- no translation found for error_fetch_manifest_failed (1026469671386043143) -->
-    <skip />
-    <!-- no translation found for error_generate_fallback_icons_failed (7258199826112800774) -->
-    <skip />
-    <!-- no translation found for error_mint_apk_failed (351486538891949461) -->
-    <skip />
-    <!-- no translation found for error_package_manager_timeout (2386891395923710776) -->
-    <skip />
-    <!-- no translation found for error_installation_failed_status (6437610462752259474) -->
-    <skip />
-    <!-- no translation found for error_installation_failed_status_with_message (7127337789186856010) -->
-    <skip />
-    <!-- no translation found for error_delete_working_dir_failed (1827017832333974888) -->
-    <skip />
-    <!-- no translation found for error_create_working_dir_failed (1555606233669400168) -->
-    <skip />
-    <!-- no translation found for error_mint_and_install_apk_failed (1519716911074579183) -->
-    <skip />
+    <string name="error_fetch_manifest_failed" msgid="1026469671386043143">"無法擷取和剖析資訊清單"</string>
+    <string name="error_generate_fallback_icons_failed" msgid="7258199826112800774">"無法生成備用模式圖示"</string>
+    <string name="error_mint_apk_failed" msgid="351486538891949461">"無法建立 APK"</string>
+    <string name="error_package_manager_timeout" msgid="2386891395923710776">"套件管理員安裝逾時"</string>
+    <string name="error_installation_failed_status" msgid="6437610462752259474">"安裝失敗，狀態為「<xliff:g id="STATUS">%1$d</xliff:g>」"</string>
+    <string name="error_installation_failed_status_with_message" msgid="7127337789186856010">"安裝失敗，狀態為「<xliff:g id="STATUS">%1$d</xliff:g>」，訊息如下：<xliff:g id="MESSAGE">%2$s</xliff:g>"</string>
+    <string name="error_delete_working_dir_failed" msgid="1827017832333974888">"無法刪除現有工作目錄"</string>
+    <string name="error_create_working_dir_failed" msgid="1555606233669400168">"無法建立工作目錄"</string>
+    <string name="error_mint_and_install_apk_failed" msgid="1519716911074579183">"無法建立和安裝 APK"</string>
 </resources>
