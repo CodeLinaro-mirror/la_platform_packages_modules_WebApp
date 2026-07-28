@@ -44,6 +44,11 @@ android_test {
         "mockito-target-inline-minus-junit4",
         "mockwebserver",
         "TestParameterInjector",
+        "androidx.activity_activity-compose",
+        "androidx.compose.runtime_runtime",
+        "androidx.compose.ui_ui",
+        "androidx.compose.ui_ui-test-junit4",
+        "androidx.compose.ui_ui-test-manifest",
     ],
     jni_libs: [
         "libdexmakerjvmtiagent",
