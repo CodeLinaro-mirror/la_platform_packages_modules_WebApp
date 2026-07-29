@@ -100,7 +100,7 @@ class WebAppQueryTest : WebAppTestBase() {
     @Test
     @ApiTest(apis = ["android.content.pm.webapp.WebAppManager#query"])
     fun testQuery_ServiceUnavailable_ReturnsUnavailable() {
-        assumeFalse(Flags.enableWebAppServiceByDefault())
+        assumeFalse(Flags.enableWebAppServiceByDefaultV2())
 
         SystemUtil.runShellCommand("settings put global enable_webapp_minter 0")
         try {

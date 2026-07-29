@@ -156,7 +156,7 @@ class WebAppInstallTest : WebAppTestBase() {
     @Test
     @ApiTest(apis = ["android.content.pm.webapp.WebAppManager#install"])
     fun testInstallWebApp_Unavailable() {
-        assumeFalse(Flags.enableWebAppServiceByDefault())
+        assumeFalse(Flags.enableWebAppServiceByDefaultV2())
 
         SystemUtil.runShellCommand("settings put global enable_webapp_minter 0")
         try {

@@ -51,7 +51,7 @@ class WebAppManagerTest : WebAppTestBase() {
 
         // Disable developer option
         SystemUtil.runShellCommand("settings put global enable_webapp_minter 0")
-        if (Flags.enableWebAppServiceByDefault()) {
+        if (Flags.enableWebAppServiceByDefaultV2()) {
             assertThat(webAppService.isAvailable).isTrue()
         } else {
             assertThat(webAppService.isAvailable).isFalse()

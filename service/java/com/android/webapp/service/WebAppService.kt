@@ -217,7 +217,7 @@ class WebAppService : LifecycleService() {
     }
 
     private fun isMinterEnabled(): Boolean {
-        if (Flags.enableWebAppServiceByDefault()) {
+        if (Flags.enableWebAppServiceByDefaultV2()) {
             return true
         }
         return Settings.Global.getInt(contentResolver, "enable_webapp_minter", 0) == 1
