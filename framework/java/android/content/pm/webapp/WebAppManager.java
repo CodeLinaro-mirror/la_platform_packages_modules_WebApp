@@ -389,7 +389,7 @@ public final class WebAppManager {
      * @return {@code true} if the service is available, {@code false} otherwise.
      */
     public boolean isAvailable() {
-        if (Flags.enableWebAppServiceByDefaultV2()) {
+        if (Flags.enableWebAppServiceByDefault()) {
             return true;
         }
         return Settings.Global.getInt(mContext.getContentResolver(), "enable_webapp_minter", 0)
