@@ -24,8 +24,8 @@ flag {
 }
 
 flag {
-    name: "enable_web_app_service_by_default_v2"
-    namespace: "web_apps_on_chromeos_and_android"
+    name: "enable_web_app_service_by_default"
+    namespace: "lse_desktop_experience"
     description: "Enables the Web App Installer service by default and removes the developer option toggle."
     is_exported: true
     bug: "516741383"
