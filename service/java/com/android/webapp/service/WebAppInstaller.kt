@@ -64,7 +64,7 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
 
 /** Processes Web App installation requests in a queue. */
-class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
+open class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
 
     private val context = service.applicationContext
 
@@ -106,7 +106,7 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
      * @return True if the request is successfully enqueued. False if the same request is already in
      *   the queue.
      */
-    suspend fun enqueueRequest(request: InstallRequest): Boolean {
+    open suspend fun enqueueRequest(request: InstallRequest): Boolean {
         mutex.withLock {
             if (installRequests.contains(request)) {
                 Log.e(TAG, "The install request $request is already being processed")
@@ -777,7 +777,7 @@ class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
         return prefixedString.substring(0, min(prefixedString.length, PACKAGE_NAME_MAX_LENGTH))
     }
 
-    suspend fun queryPackage(packageName: String, callingUid: Int): Int {
+    open suspend fun queryPackage(packageName: String, callingUid: Int): Int {
         // Generate a random integer as cookie for performance trace.
         val cookie = Random.nextInt()
         Trace.beginAsyncSection(QUERY_TRACE_NAME, cookie)

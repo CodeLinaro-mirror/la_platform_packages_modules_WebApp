@@ -49,6 +49,9 @@ android_test {
         "androidx.compose.ui_ui",
         "androidx.compose.ui_ui-test-junit4",
         "androidx.compose.ui_ui-test-manifest",
+        "flag-junit",
+        "com.android.webapp.flags-aconfig-java",
+        "kotlinx_coroutines_test",
     ],
     jni_libs: [
         "libdexmakerjvmtiagent",
