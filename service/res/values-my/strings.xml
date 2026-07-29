@@ -36,22 +36,13 @@
     <string name="notification_action_details" msgid="1635171309115247633">"အသေးစိတ်"</string>
     <string name="notification_action_got_it" msgid="8613438892131917608">"နားလည်ပြီ"</string>
     <string name="error_dialog_title" msgid="3182308551064611376">"ထည့်သွင်းခြင်း မအောင်မြင်ပါ"</string>
-    <!-- no translation found for error_fetch_manifest_failed (1026469671386043143) -->
-    <skip />
-    <!-- no translation found for error_generate_fallback_icons_failed (7258199826112800774) -->
-    <skip />
-    <!-- no translation found for error_mint_apk_failed (351486538891949461) -->
-    <skip />
-    <!-- no translation found for error_package_manager_timeout (2386891395923710776) -->
-    <skip />
-    <!-- no translation found for error_installation_failed_status (6437610462752259474) -->
-    <skip />
-    <!-- no translation found for error_installation_failed_status_with_message (7127337789186856010) -->
-    <skip />
-    <!-- no translation found for error_delete_working_dir_failed (1827017832333974888) -->
-    <skip />
-    <!-- no translation found for error_create_working_dir_failed (1555606233669400168) -->
-    <skip />
-    <!-- no translation found for error_mint_and_install_apk_failed (1519716911074579183) -->
-    <skip />
+    <string name="error_fetch_manifest_failed" msgid="1026469671386043143">"မန်နီးဖက်စ်ကို ရယူပြီး ခွဲခြမ်းစိတ်ဖြာ၍ မရလိုက်ပါ"</string>
+    <string name="error_generate_fallback_icons_failed" msgid="7258199826112800774">"အစားထိုးသင်္ကေတများ ထုတ်လုပ်၍မရလိုက်ပါ"</string>
+    <string name="error_mint_apk_failed" msgid="351486538891949461">"APK ထုတ်လုပ်၍မရလိုက်ပါ"</string>
+    <string name="error_package_manager_timeout" msgid="2386891395923710776">"ပက်ကေ့ဂျ်မန်နေဂျာကို စောင့်ဆိုင်းစဉ် အချိန်ကုန်သွားသည်"</string>
+    <string name="error_installation_failed_status" msgid="6437610462752259474">"အခြေအနေ <xliff:g id="STATUS">%1$d</xliff:g> ဖြင့် ထည့်သွင်းမှု မအောင်မြင်ပါ"</string>
+    <string name="error_installation_failed_status_with_message" msgid="7127337789186856010">"အခြေအနေ <xliff:g id="STATUS">%1$d</xliff:g> ဖြင့် ထည့်သွင်းမှု မအောင်မြင်ပါ။ မက်ဆေ့ဂျ်- <xliff:g id="MESSAGE">%2$s</xliff:g>"</string>
+    <string name="error_delete_working_dir_failed" msgid="1827017832333974888">"လက်ရှိ အလုပ်လုပ်ဆောင်ရာ ဖိုင်လမ်းညွှန်ကို ဖျက်၍မရလိုက်ပါ"</string>
+    <string name="error_create_working_dir_failed" msgid="1555606233669400168">"အလုပ်လုပ်ဆောင်ရာ ဖိုင်လမ်းညွှန်ကို ပြုလုပ်၍မရလိုက်ပါ"</string>
+    <string name="error_mint_and_install_apk_failed" msgid="1519716911074579183">"APK ထုတ်လုပ်ပြီး ထည့်သွင်း၍မရလိုက်ပါ"</string>
 </resources>

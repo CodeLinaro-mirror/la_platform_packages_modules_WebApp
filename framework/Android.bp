@@ -65,6 +65,9 @@ java_sdk_library {
     ],
     sdk_version: "module_current",
     min_sdk_version: "37",
+    impl_library_visibility: [
+        "//packages/modules/WebApp:__subpackages__",
+    ],
     apex_available: ["com.android.webapp"],
     aconfig_declarations: [
         "com.android.webapp.flags-aconfig",

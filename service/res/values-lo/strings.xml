@@ -36,22 +36,13 @@
     <string name="notification_action_details" msgid="1635171309115247633">"ລາຍລະອຽດ"</string>
     <string name="notification_action_got_it" msgid="8613438892131917608">"ເຂົ້າໃຈແລ້ວ"</string>
     <string name="error_dialog_title" msgid="3182308551064611376">"ການຕິດຕັ້ງບໍ່ສຳເລັດ"</string>
-    <!-- no translation found for error_fetch_manifest_failed (1026469671386043143) -->
-    <skip />
-    <!-- no translation found for error_generate_fallback_icons_failed (7258199826112800774) -->
-    <skip />
-    <!-- no translation found for error_mint_apk_failed (351486538891949461) -->
-    <skip />
-    <!-- no translation found for error_package_manager_timeout (2386891395923710776) -->
-    <skip />
-    <!-- no translation found for error_installation_failed_status (6437610462752259474) -->
-    <skip />
-    <!-- no translation found for error_installation_failed_status_with_message (7127337789186856010) -->
-    <skip />
-    <!-- no translation found for error_delete_working_dir_failed (1827017832333974888) -->
-    <skip />
-    <!-- no translation found for error_create_working_dir_failed (1555606233669400168) -->
-    <skip />
-    <!-- no translation found for error_mint_and_install_apk_failed (1519716911074579183) -->
-    <skip />
+    <string name="error_fetch_manifest_failed" msgid="1026469671386043143">"ດຶງຂໍ້ມູນ ແລະ ແຍກວິເຄາະ manifest ບໍ່ສຳເລັດ"</string>
+    <string name="error_generate_fallback_icons_failed" msgid="7258199826112800774">"ສ້າງໄອຄອນສຳຮອງບໍ່ສຳເລັດ"</string>
+    <string name="error_mint_apk_failed" msgid="351486538891949461">"ສ້າງ APK ບໍ່ສຳເລັດ"</string>
+    <string name="error_package_manager_timeout" msgid="2386891395923710776">"ໝົດເວລາລໍຖ້າຕົວຈັດການແພັກເກດແລ້ວ"</string>
+    <string name="error_installation_failed_status" msgid="6437610462752259474">"ການຕິດຕັ້ງບໍ່ສຳເລັດໂດຍມີສະຖານະ <xliff:g id="STATUS">%1$d</xliff:g>"</string>
+    <string name="error_installation_failed_status_with_message" msgid="7127337789186856010">"ການຕິດຕັ້ງບໍ່ສຳເລັດໂດຍມີສະຖານະ <xliff:g id="STATUS">%1$d</xliff:g> ແລະ ຂໍ້ຄວາມ: <xliff:g id="MESSAGE">%2$s</xliff:g>"</string>
+    <string name="error_delete_working_dir_failed" msgid="1827017832333974888">"ລຶບໄດເຣັກທໍຣີການເຮັດວຽກທີ່ມີຢູ່ບໍ່ສຳເລັດ"</string>
+    <string name="error_create_working_dir_failed" msgid="1555606233669400168">"ສ້າງໄດເຣັກທໍຣີການເຮັດວຽກບໍ່ສຳເລັດ"</string>
+    <string name="error_mint_and_install_apk_failed" msgid="1519716911074579183">"ສ້າງ ແລະ ຕິດຕັ້ງ APK ບໍ່ສຳເລັດ"</string>
 </resources>

@@ -4,6 +4,9 @@
       "name": "MtsWebAppTestCases"
     },
     {
+      "name": "WebAppFrameworkTests"
+    },
+    {
       "name": "WebAppServiceTests"
     }
   ],
@@ -17,7 +20,11 @@
       "name": "MtsWebAppTestCases"
     },
     {
+      "name": "WebAppFrameworkTests"
+    },
+    {
       "name": "WebAppServiceTests"
     }
   ]
 }
+

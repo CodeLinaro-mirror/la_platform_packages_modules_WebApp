@@ -36,22 +36,13 @@
     <string name="notification_action_details" msgid="1635171309115247633">"వివరాలు"</string>
     <string name="notification_action_got_it" msgid="8613438892131917608">"అర్థమైంది"</string>
     <string name="error_dialog_title" msgid="3182308551064611376">"ఇన్‌స్టాలేషన్ విఫలమైంది"</string>
-    <!-- no translation found for error_fetch_manifest_failed (1026469671386043143) -->
-    <skip />
-    <!-- no translation found for error_generate_fallback_icons_failed (7258199826112800774) -->
-    <skip />
-    <!-- no translation found for error_mint_apk_failed (351486538891949461) -->
-    <skip />
-    <!-- no translation found for error_package_manager_timeout (2386891395923710776) -->
-    <skip />
-    <!-- no translation found for error_installation_failed_status (6437610462752259474) -->
-    <skip />
-    <!-- no translation found for error_installation_failed_status_with_message (7127337789186856010) -->
-    <skip />
-    <!-- no translation found for error_delete_working_dir_failed (1827017832333974888) -->
-    <skip />
-    <!-- no translation found for error_create_working_dir_failed (1555606233669400168) -->
-    <skip />
-    <!-- no translation found for error_mint_and_install_apk_failed (1519716911074579183) -->
-    <skip />
+    <string name="error_fetch_manifest_failed" msgid="1026469671386043143">"మ్యానిఫెస్ట్‌ను పొందడం, పార్స్ చేయడం విఫలమైంది"</string>
+    <string name="error_generate_fallback_icons_failed" msgid="7258199826112800774">"ఫాల్‌బ్యాక్ చిహ్నాలను జెనరేట్ చేయడం విఫలమైంది"</string>
+    <string name="error_mint_apk_failed" msgid="351486538891949461">"APKను మింట్ చేయడం విఫలమైంది"</string>
+    <string name="error_package_manager_timeout" msgid="2386891395923710776">"ప్యాకేజీ మేనేజర్ కోసం వేచి ఉండటంలో సమయం ముగిసింది"</string>
+    <string name="error_installation_failed_status" msgid="6437610462752259474">"<xliff:g id="STATUS">%1$d</xliff:g> స్టేటస్‌తో ఇన్‌స్టాలేషన్ విఫలమైంది"</string>
+    <string name="error_installation_failed_status_with_message" msgid="7127337789186856010">"<xliff:g id="STATUS">%1$d</xliff:g> స్టేటస్‌తో, <xliff:g id="MESSAGE">%2$s</xliff:g> మెసేజ్‌తో ఇన్‌స్టాలేషన్ విఫలమైంది"</string>
+    <string name="error_delete_working_dir_failed" msgid="1827017832333974888">"ఇప్పటికే ఉన్న వర్కింగ్ డైరెక్టరీని తొలగించడం విఫలమైంది"</string>
+    <string name="error_create_working_dir_failed" msgid="1555606233669400168">"వర్కింగ్ డైరెక్టరీని క్రియేట్ చేయడం విఫలమైంది"</string>
+    <string name="error_mint_and_install_apk_failed" msgid="1519716911074579183">"APKను మింట్ చేయడం, ఇన్‌స్టాల్ చేయడం విఫలమైంది"</string>
 </resources>
