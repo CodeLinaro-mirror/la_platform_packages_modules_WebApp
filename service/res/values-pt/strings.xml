@@ -39,10 +39,10 @@
     <string name="error_fetch_manifest_failed" msgid="1026469671386043143">"Falha ao buscar e analisar o manifesto"</string>
     <string name="error_generate_fallback_icons_failed" msgid="7258199826112800774">"Falha ao gerar ícones de substituição"</string>
     <string name="error_mint_apk_failed" msgid="351486538891949461">"Falha ao gerar o APK"</string>
-    <string name="error_package_manager_timeout" msgid="2386891395923710776">"A espera por uma resposta do gerenciador de pacotes expirou"</string>
+    <string name="error_package_manager_timeout" msgid="2386891395923710776">"Tempo expirado ao esperar a instalação do gerenciador de pacotes"</string>
     <string name="error_installation_failed_status" msgid="6437610462752259474">"A instalação falhou com o status <xliff:g id="STATUS">%1$d</xliff:g>"</string>
     <string name="error_installation_failed_status_with_message" msgid="7127337789186856010">"A instalação falhou com o status <xliff:g id="STATUS">%1$d</xliff:g> e a mensagem: <xliff:g id="MESSAGE">%2$s</xliff:g>"</string>
-    <string name="error_delete_working_dir_failed" msgid="1827017832333974888">"Falha ao excluir o diretório de trabalho existente"</string>
+    <string name="error_delete_working_dir_failed" msgid="1827017832333974888">"Falha ao excluir o diretório de trabalho"</string>
     <string name="error_create_working_dir_failed" msgid="1555606233669400168">"Falha ao criar o diretório de trabalho"</string>
     <string name="error_mint_and_install_apk_failed" msgid="1519716911074579183">"Falha ao gerar e instalar o APK"</string>
 </resources>

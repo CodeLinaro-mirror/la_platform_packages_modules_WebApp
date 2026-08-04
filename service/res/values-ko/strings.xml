@@ -36,7 +36,7 @@
     <string name="notification_action_details" msgid="1635171309115247633">"세부정보"</string>
     <string name="notification_action_got_it" msgid="8613438892131917608">"확인"</string>
     <string name="error_dialog_title" msgid="3182308551064611376">"설치할 수 없음"</string>
-    <string name="error_fetch_manifest_failed" msgid="1026469671386043143">"매니페스트를 가져오고 파싱할 수 없음"</string>
+    <string name="error_fetch_manifest_failed" msgid="1026469671386043143">"매니페스트를 가져와 파싱할 수 없음"</string>
     <string name="error_generate_fallback_icons_failed" msgid="7258199826112800774">"대체 아이콘을 생성할 수 없음"</string>
     <string name="error_mint_apk_failed" msgid="351486538891949461">"APK를 민팅할 수 없음"</string>
     <string name="error_package_manager_timeout" msgid="2386891395923710776">"패키지 관리자 대기 중에 타임아웃됨"</string>
