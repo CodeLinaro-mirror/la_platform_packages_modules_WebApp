@@ -39,7 +39,14 @@ android_test {
         "flag-junit",
         "kotlin-reflect",
         "kotlin-test",
+        "mockito-kotlin2",
+        "mockito-target-inline-minus-junit4",
+        "TestParameterInjector",
         "truth",
+    ],
+    jni_libs: [
+        "libdexmakerjvmtiagent",
+        "libstaticjvmtiagent",
     ],
     libs: [
         "framework-webapp-aidl-java",
