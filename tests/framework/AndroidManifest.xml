@@ -16,7 +16,8 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     package="android.content.pm.webapp.tests">
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
-    <application>
+    <!-- Required to allow JVMTI agent attachment for Mockito inline mocking. -->
+    <application android:debuggable="true">
         <uses-library android:name="android.test.runner" />
     </application>
     <instrumentation
