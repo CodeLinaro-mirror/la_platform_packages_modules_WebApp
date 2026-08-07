@@ -32,6 +32,7 @@ import android.platform.test.flag.junit.SetFlagsRule
 import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
+import com.android.webapp.IWebAppInstallCallback
 import com.android.webapp.IWebAppQueryCallback
 import com.android.webapp.IWebAppService
 import com.android.webapp.flags.Flags
@@ -50,6 +51,7 @@ import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 @RunWith(TestParameterInjector::class)
@@ -193,6 +195,176 @@ class WebAppManagerTest {
         assertThat(result).isEqualTo(WebAppQueryRequest.RESULT_INTERNAL_ERROR)
     }
 
+    @Test
+    fun install_returnsSuccessResult() {
+        val manager =
+            createManagerWithMockServiceForInstallReturning(
+                WebAppInstallRequest.RESULT_SUCCESS,
+                "com.example.webapp",
+            )
+        val result =
+            installAndAwait(
+                manager,
+                WebAppInstallRequest.Builder("Example App", "https://example.com/manifest.json")
+                    .build(),
+            )
+        assertThat(result.first).isEqualTo(WebAppInstallRequest.RESULT_SUCCESS)
+        assertThat(result.second).isEqualTo("com.example.webapp")
+    }
+
+    @Test
+    fun install_forwardsRequestArgumentsToService() {
+        val mockService = mock<IWebAppService>()
+        whenever(mockService.install(any<String>(), any<String>(), any<IWebAppInstallCallback>()))
+            .doAnswer { invocation ->
+                invocation
+                    .getArgument<IWebAppInstallCallback>(2)
+                    .onInstallResult(WebAppInstallRequest.RESULT_SUCCESS, "com.example.webapp")
+                null
+            }
+        val manager = createManagerWithMockService(mockService)
+
+        val request =
+            WebAppInstallRequest.Builder("Example App", "https://example.com/manifest.json").build()
+        installAndAwait(manager, request)
+
+        verify(mockService)
+            .install(
+                eq("Example App"),
+                eq("https://example.com/manifest.json"),
+                any<IWebAppInstallCallback>(),
+            )
+    }
+
+    enum class InstallErrorResultCode(val code: Int) {
+        NETWORK_ERROR(WebAppInstallRequest.RESULT_NETWORK_ERROR),
+        DUPLICATED_REQUEST(WebAppInstallRequest.RESULT_DUPLICATED_REQUEST),
+        INVALID_ARGUMENTS(WebAppInstallRequest.RESULT_INVALID_ARGUMENTS),
+        CANCELLED_BY_USER(WebAppInstallRequest.RESULT_CANCELLED_BY_USER),
+        SECURITY_ERROR(WebAppInstallRequest.RESULT_SECURITY_ERROR),
+        UNAVAILABLE(WebAppInstallRequest.RESULT_UNAVAILABLE),
+    }
+
+    @Test
+    fun install_returnsErrorResult(@TestParameter errorResult: InstallErrorResultCode) {
+        val manager = createManagerWithMockServiceForInstallReturning(errorResult.code, null)
+        val result =
+            installAndAwait(
+                manager,
+                WebAppInstallRequest.Builder("Example App", "https://example.com/manifest.json")
+                    .build(),
+            )
+        assertThat(result.first).isEqualTo(errorResult.code)
+        assertThat(result.second).isNull()
+    }
+
+    @Test
+    fun install_remoteException_returnsInternalError() {
+        val mockService = mock<IWebAppService>()
+        whenever(mockService.install(any<String>(), any<String>(), any<IWebAppInstallCallback>()))
+            .doThrow(RemoteException("IPC failure"))
+        val manager = createManagerWithMockService(mockService)
+
+        val result =
+            installAndAwait(
+                manager,
+                WebAppInstallRequest.Builder("Example App", "https://example.com/manifest.json")
+                    .build(),
+            )
+        assertThat(result.first).isEqualTo(WebAppInstallRequest.RESULT_INTERNAL_ERROR)
+        assertThat(result.second).isNull()
+    }
+
+    @Test
+    fun install_bindServiceThrowsSecurityException_returnsPermissionDenied() {
+        val manager = createManagerWithMockContextBinding { throw SecurityException("Denied") }
+        val result =
+            installAndAwait(
+                manager,
+                WebAppInstallRequest.Builder("Example App", "https://example.com/manifest.json")
+                    .build(),
+            )
+        assertThat(result.first).isEqualTo(WebAppInstallRequest.RESULT_PERMISSION_DENIED)
+        assertThat(result.second).isNull()
+    }
+
+    @Test
+    fun install_bindServiceReturnsFalse_returnsInternalError() {
+        val manager = createManagerWithMockContextBinding { false }
+        val result =
+            installAndAwait(
+                manager,
+                WebAppInstallRequest.Builder("Example App", "https://example.com/manifest.json")
+                    .build(),
+            )
+        assertThat(result.first).isEqualTo(WebAppInstallRequest.RESULT_INTERNAL_ERROR)
+        assertThat(result.second).isNull()
+    }
+
+    @Test
+    fun install_requestsQueuedWhileBinding_processedOnServiceConnected() {
+        var connectionCaptor: ServiceConnection? = null
+        val manager = createManagerWithMockContextBinding { connection ->
+            connectionCaptor = connection
+            true
+        }
+
+        val mockService = mock<IWebAppService>()
+        whenever(mockService.install(any<String>(), any<String>(), any<IWebAppInstallCallback>()))
+            .doAnswer { invocation ->
+                invocation
+                    .getArgument<IWebAppInstallCallback>(2)
+                    .onInstallResult(WebAppInstallRequest.RESULT_SUCCESS, "com.example.webapp")
+                null
+            }
+
+        val latch = CountDownLatch(2)
+        manager.install(
+            WebAppInstallRequest.Builder("App 1", "https://example.com/1.json").build(),
+            context.mainExecutor,
+        ) { _, _ ->
+            latch.countDown()
+        }
+        manager.install(
+            WebAppInstallRequest.Builder("App 2", "https://example.com/2.json").build(),
+            context.mainExecutor,
+        ) { _, _ ->
+            latch.countDown()
+        }
+
+        // Connect service and drain queue
+        connectionCaptor?.onServiceConnected(
+            ComponentName("com.android.webapp", "WebAppService"),
+            mockService.asBinder(),
+        )
+
+        assertThat(latch.await(5, TimeUnit.SECONDS)).isTrue()
+    }
+
+    @Test
+    fun install_noSystemAppFound_returnsInternalError() {
+        val mockContext = mock<Context>()
+        val mockPm = mock<PackageManager>()
+
+        // Return empty list so getBindIntent() returns null
+        whenever(mockContext.packageManager).thenReturn(mockPm)
+        whenever(mockPm.queryIntentServices(any<Intent>(), eq(PackageManager.MATCH_SYSTEM_ONLY)))
+            .thenReturn(emptyList())
+
+        val constructor = WebAppManager::class.java.getDeclaredConstructor(Context::class.java)
+        constructor.isAccessible = true
+        val manager = constructor.newInstance(mockContext)
+
+        val result =
+            installAndAwait(
+                manager,
+                WebAppInstallRequest.Builder("Example App", "https://example.com/manifest.json")
+                    .build(),
+            )
+        assertThat(result.first).isEqualTo(WebAppInstallRequest.RESULT_INTERNAL_ERROR)
+        assertThat(result.second).isNull()
+    }
+
     private fun queryAndAwait(manager: WebAppManager, request: WebAppQueryRequest): Int {
         val latch = CountDownLatch(1)
         var result = -1
@@ -202,6 +374,22 @@ class WebAppManagerTest {
         }
         assertThat(latch.await(5, TimeUnit.SECONDS)).isTrue()
         return result
+    }
+
+    private fun installAndAwait(
+        manager: WebAppManager,
+        request: WebAppInstallRequest,
+    ): Pair<Int, String?> {
+        val latch = CountDownLatch(1)
+        var resultCodeResult = -1
+        var packageNameResult: String? = null
+        manager.install(request, context.mainExecutor) { packageName, resultCode ->
+            resultCodeResult = resultCode
+            packageNameResult = packageName
+            latch.countDown()
+        }
+        assertThat(latch.await(5, TimeUnit.SECONDS)).isTrue()
+        return Pair(resultCodeResult, packageNameResult)
     }
 
     private fun createManagerWithMockService(service: IWebAppService): WebAppManager {
@@ -221,6 +409,21 @@ class WebAppManagerTest {
             invocation.getArgument<IWebAppQueryCallback>(1).onQueryResult(resultCode)
             null
         }
+        return createManagerWithMockService(mockService)
+    }
+
+    private fun createManagerWithMockServiceForInstallReturning(
+        resultCode: Int,
+        packageName: String?,
+    ): WebAppManager {
+        val mockService = mock<IWebAppService>()
+        whenever(mockService.install(any<String>(), any<String>(), any<IWebAppInstallCallback>()))
+            .doAnswer { invocation ->
+                invocation
+                    .getArgument<IWebAppInstallCallback>(2)
+                    .onInstallResult(resultCode, packageName)
+                null
+            }
         return createManagerWithMockService(mockService)
     }
 
