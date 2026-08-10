@@ -13,6 +13,7 @@
 // limitations under the License.
 
 package {
+    default_team: "trendy_team_desktop_native_framework",
     default_applicable_licenses: ["Android-Apache-2.0"],
 }
 
@@ -76,6 +77,19 @@ python_binary_host {
     name: "webapp-template-builder",
     main: "webapp-template-builder.py",
     srcs: ["webapp-template-builder.py"],
+}
+
+python_test_host {
+    name: "webapp-template-builder-test",
+    main: "webapp-template-builder-test.py",
+    srcs: [
+        "webapp-template-builder.py",
+        "webapp-template-builder-test.py",
+    ],
+    test_suites: ["general-tests"],
+    test_options: {
+        unit_test: true,
+    },
 }
 
 prebuilt_res {
