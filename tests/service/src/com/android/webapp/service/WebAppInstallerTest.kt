@@ -160,6 +160,34 @@ class WebAppInstallerTest {
     }
 
     @Test
+    fun cancellation_whileAwaitingUserConfirm_removesUserContinuation() =
+        runWithMockServer { server ->
+            val driver = InstallTestDriver(server)
+            driver.startInstall()
+            assertThat(InstallContinuationManager.userContinuations).containsKey(driver.request)
+
+            testScope.cancel()
+
+            assertThat(InstallContinuationManager.userContinuations)
+                .doesNotContainKey(driver.request)
+        }
+
+    @Test
+    fun cancellation_whileAwaitingPackageManager_abandonsSessionAndRemovesPmContinuation() =
+        runWithMockServer { server ->
+            val driver = InstallTestDriver(server)
+            driver.startInstall()
+            driver.acceptUserInstall()
+            assertThat(InstallContinuationManager.pmContinuations).containsKey(TEST_SESSION_ID)
+
+            testScope.cancel()
+
+            verify(packageInstaller).abandonSession(TEST_SESSION_ID)
+            assertThat(InstallContinuationManager.pmContinuations)
+                .doesNotContainKey(TEST_SESSION_ID)
+        }
+
+    @Test
     fun enqueueRequest_usesHostNameFromManifest() = runWithMockServer { server ->
         val driver =
             InstallTestDriver(server, manifestContent = getTestResourceText("manifest.json"))
