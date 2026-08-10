@@ -16,10 +16,9 @@
 package com.android.webapp.service.icon
 
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.util.Log
 import android.webkit.URLUtil
-import androidx.core.graphics.scale
+import com.android.webapp.service.image.ImageLoader
 import com.android.webapp.service.minter.ManifestIcon
 import com.android.webapp.service.minter.MonogramIconGenerator
 import com.android.webapp.service.model.PwaManifest
@@ -27,12 +26,9 @@ import com.samskivert.mustache.Mustache
 import com.samskivert.mustache.MustacheException
 import java.io.File
 import java.io.IOException
-import java.net.HttpURLConnection
 import java.net.URI
-import java.net.URL
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
-import kotlin.math.max
 
 /** Result of [IconProcessor.downloadAndProcessIcons]. */
 sealed class IconProcessingResult {
@@ -81,7 +77,6 @@ object IconProcessor {
     private const val TAG = "IconProcessor"
     private const val MAX_DISPLAY_APP_ICON_SIZE = 256
     private const val MAX_ICON_DIMENSION = 512
-    private const val HTTP_TIMEOUT_MS = 10000
     private const val MONOCHROME_ICON_FILENAME = "ic_launcher_monochrome.png"
 
     /**
@@ -99,13 +94,16 @@ object IconProcessor {
         }
 
         var appIcon: Bitmap? = null
-        var fallbackMaskableFile: File? = null
+        var fallbackMaskableBitmap: Bitmap? = null
         var anySuccess = false
 
         for (icon in icons) {
             if (icon.src.isNullOrEmpty()) {
                 continue
             }
+
+            val downloadedBitmap =
+                ImageLoader.downloadAndDecode(icon.src, MAX_ICON_DIMENSION) ?: continue
 
             for (sizePair in icon.sizes.sortedByDescending { it.first * it.second }) {
                 val density = getDensityForSize(sizePair.first)
@@ -123,17 +121,19 @@ object IconProcessor {
                 }
 
                 if (icon.purpose.any { it.equals("monochrome", ignoreCase = true) }) {
-                    if (downloadAndConvertIcon(icon.src, File(destDir, MONOCHROME_ICON_FILENAME))) {
+                    val destFile = File(destDir, MONOCHROME_ICON_FILENAME)
+                    if (saveBitmapAsPng(downloadedBitmap, destFile)) {
                         anySuccess = true
                     }
                 }
 
                 if (icon.purpose.any { it.equals("maskable", ignoreCase = true) }) {
                     val destFile = File(destDir, "ic_launcher_foreground.png")
-                    if (downloadAndConvertIcon(icon.src, destFile)) {
+                    if (saveBitmapAsPng(downloadedBitmap, destFile)) {
                         anySuccess = true
-                        if (fallbackMaskableFile == null) {
-                            fallbackMaskableFile = destFile
+                        if (fallbackMaskableBitmap == null) {
+                            fallbackMaskableBitmap =
+                                ImageLoader.scaleBitmap(downloadedBitmap, MAX_DISPLAY_APP_ICON_SIZE)
                         }
                     }
                 }
@@ -142,19 +142,28 @@ object IconProcessor {
                         icon.purpose.any { it.equals("any", ignoreCase = true) }
                 ) {
                     val destFile = File(destDir, "ic_launcher.png")
-                    if (downloadAndConvertIcon(icon.src, destFile)) {
+                    if (saveBitmapAsPng(downloadedBitmap, destFile)) {
                         anySuccess = true
                         if (appIcon == null) {
                             appIcon =
-                                decodeSampledBitmapFromFile(destFile, MAX_DISPLAY_APP_ICON_SIZE)
+                                ImageLoader.scaleBitmap(downloadedBitmap, MAX_DISPLAY_APP_ICON_SIZE)
                         }
                     }
                 }
             }
+
+            // Recycle the bitmap if we do not need it for the dialog icon.
+            if (downloadedBitmap != appIcon && downloadedBitmap != fallbackMaskableBitmap) {
+                downloadedBitmap.recycle()
+            }
         }
 
-        if (appIcon == null && fallbackMaskableFile != null) {
-            appIcon = decodeSampledBitmapFromFile(fallbackMaskableFile, MAX_DISPLAY_APP_ICON_SIZE)
+        if (appIcon == null && fallbackMaskableBitmap != null) {
+            appIcon = fallbackMaskableBitmap
+        }
+        // Recycle the fallback maskable bitmap unless we used it as the app icon.
+        if (fallbackMaskableBitmap != appIcon) {
+            fallbackMaskableBitmap?.recycle()
         }
 
         if (anySuccess && appIcon != null) {
@@ -275,83 +284,15 @@ object IconProcessor {
         return true
     }
 
-    private fun downloadAndConvertIcon(urlStr: String, destFile: File): Boolean {
-        var connection: HttpURLConnection? = null
-        try {
-            val url = URL(urlStr)
-            connection = url.openConnection() as HttpURLConnection
-            connection.requestMethod = "GET"
-            connection.connectTimeout = HTTP_TIMEOUT_MS
-            connection.readTimeout = HTTP_TIMEOUT_MS
-            connection.connect()
-
-            if (connection.responseCode != HttpURLConnection.HTTP_OK) {
-                Log.w(TAG, "Icon download failed ($urlStr): HTTP ${connection.responseCode}")
-                return false
-            }
-
-            // Download to a temp file first to convert the source image format into a PNG before
-            // writing to destFile.
-            val tempFile = File.createTempFile("icon", null, destFile.parentFile)
-            try {
-                connection.inputStream.use { input ->
-                    tempFile.outputStream().use { output -> input.copyTo(output) }
-                }
-                val bitmap =
-                    decodeSampledBitmapFromFile(tempFile, MAX_ICON_DIMENSION) ?: return false
-                destFile.outputStream().use { output ->
-                    bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
-                }
-                bitmap.recycle()
-                return true
-            } finally {
-                tempFile.delete()
+    private fun saveBitmapAsPng(bitmap: Bitmap, destFile: File): Boolean {
+        return try {
+            destFile.outputStream().use { output ->
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
             }
         } catch (e: Exception) {
-            Log.e(TAG, "Error downloading icon", e)
-            return false
-        } finally {
-            connection?.disconnect()
+            Log.e(TAG, "Failed to save icon to $destFile", e)
+            false
         }
-    }
-
-    /**
-     * Loads an image from a [File] while capping its maximum size at [maxDim]. It's used to prevent
-     * excessive memory usage while loading image files downloaded from the Internet.
-     */
-    private fun decodeSampledBitmapFromFile(file: File, maxDim: Int): Bitmap? {
-        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeFile(file.path, options)
-
-        var w = options.outWidth
-        var h = options.outHeight
-        var inSampleSize = 1
-        // Keep dimensions >= maxDim to avoid upscaling later, but reduce memory usage.
-        // We stop when dividing by 2 would make it smaller than maxDim.
-        while (w / 2 >= maxDim && h / 2 >= maxDim) {
-            w /= 2
-            h /= 2
-            inSampleSize *= 2
-        }
-
-        options.inJustDecodeBounds = false
-        options.inSampleSize = inSampleSize
-
-        val bitmap = BitmapFactory.decodeFile(file.path, options) ?: return null
-
-        // If the bitmap is still larger than maxDim (due to power of 2 steps), scale it down
-        // exactly.
-        if (bitmap.width > maxDim || bitmap.height > maxDim) {
-            val scale = maxDim.toFloat() / max(bitmap.width, bitmap.height)
-            val scaledWidth = (bitmap.width * scale).toInt()
-            val scaledHeight = (bitmap.height * scale).toInt()
-            val scaled = bitmap.scale(scaledWidth, scaledHeight)
-            if (scaled != bitmap) {
-                bitmap.recycle()
-            }
-            return scaled
-        }
-        return bitmap
     }
 
     private fun getDensityForSize(size: Int): String =
