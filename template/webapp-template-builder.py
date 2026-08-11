@@ -40,19 +40,22 @@ Expected args in order:
   sys.exit(1)
 
 
-def main():
-  if len(sys.argv) < 7:
+def main(argv=None):
+  if argv is None:
+    argv = sys.argv
+
+  if len(argv) < 7:
     print(f'There are no enough args', file=sys.stderr)
     print_usage_and_exit()
 
-  out_zip = sys.argv[1]
+  out_zip = argv[1]
   if os.path.basename(out_zip) != 'webapp-template.zip':
     print(
         f'Arg 1 must be webapp-template.zip, but is {out_zip}', file=sys.stderr
     )
     print_usage_and_exit()
 
-  android_manifest = sys.argv[2]
+  android_manifest = argv[2]
   if os.path.basename(android_manifest) != 'AndroidManifest.xml.mustache':
     print(
         'Arg 2 must be AndroidManifest.xml.mustache, but is'
@@ -61,7 +64,7 @@ def main():
     )
     print_usage_and_exit()
 
-  colors_xml = sys.argv[3]
+  colors_xml = argv[3]
   if os.path.basename(colors_xml) != 'colors.xml.mustache':
     print(
         f'Arg 3 must be colors.xml.mustache, but is {colors_xml}',
@@ -69,7 +72,7 @@ def main():
     )
     print_usage_and_exit()
 
-  ic_launcher = sys.argv[4]
+  ic_launcher = argv[4]
   if os.path.basename(ic_launcher) != 'ic_launcher.xml.mustache':
     print(
         f'Arg 4 must be ic_launcher.xml.mustache, but is {ic_launcher}',
@@ -77,7 +80,7 @@ def main():
     )
     print_usage_and_exit()
 
-  template_apk = sys.argv[5]
+  template_apk = argv[5]
   if os.path.basename(template_apk) != 'WebAppTemplate.apk':
     print(
         f'Arg 5 must be WebAppTemplate.apk, but is {template_apk}',
@@ -85,12 +88,12 @@ def main():
     )
     print_usage_and_exit()
 
-  res_ids = sys.argv[6]
+  res_ids = argv[6]
   if os.path.basename(res_ids) != 'res-ids.txt':
     print(f'Arg 6 must be res-ids.txt, but is {res_ids}', file=sys.stderr)
     print_usage_and_exit()
 
-  res_files = sys.argv[7:]
+  res_files = argv[7:]
   for res_file in res_files:
     if res_file.split('/')[-3] != 'res':
       print(
