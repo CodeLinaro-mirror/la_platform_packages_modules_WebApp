@@ -81,4 +81,6 @@
     <string name="error_create_working_dir_failed">Failed to create working directory</string>
     <!-- [CHAR LIMIT=NONE] Error message when minting and installing APK fails with an exception. -->
     <string name="error_mint_and_install_apk_failed">Failed to mint and install APK</string>
+    <!-- [CHAR LIMIT=NONE] Default fallback error message when no error details are provided. -->
+    <string name="error_unknown">Unknown error</string>
 </resources>

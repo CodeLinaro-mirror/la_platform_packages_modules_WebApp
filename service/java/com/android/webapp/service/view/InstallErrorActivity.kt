@@ -21,6 +21,7 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import com.android.webapp.service.R
 
 /** Activity that displays an error dialog for failed web app installations. */
 class InstallErrorActivity : ComponentActivity() {
@@ -28,7 +29,8 @@ class InstallErrorActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val errorMessage = intent.getStringExtra(EXTRA_ERROR_MESSAGE) ?: "Unknown error"
+        val errorMessage =
+            intent.getStringExtra(EXTRA_ERROR_MESSAGE) ?: getString(R.string.error_unknown)
         setContent {
             ColorScheme {
                 InstallErrorDialog(errorMessage = errorMessage, onDismiss = { finish() })
