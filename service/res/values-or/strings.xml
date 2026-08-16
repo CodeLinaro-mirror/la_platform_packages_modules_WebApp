@@ -45,4 +45,6 @@
     <string name="error_delete_working_dir_failed" msgid="1827017832333974888">"ପୂର୍ବରୁ ଥିବା ୱାର୍କିଂ ଡିରେକ୍ଟୋରୀକୁ ଡିଲିଟ କରିବାରେ ବିଫଳ ହୋଇଛି"</string>
     <string name="error_create_working_dir_failed" msgid="1555606233669400168">"ୱାର୍କିଂ ଡିରେକ୍ଟୋରୀ ତିଆରି କରିବାରେ ବିଫଳ ହୋଇଛି"</string>
     <string name="error_mint_and_install_apk_failed" msgid="1519716911074579183">"APK ମିଣ୍ଟ ଏବଂ ଇନଷ୍ଟଲ କରିବାରେ ବିଫଳ ହୋଇଛି"</string>
+    <!-- no translation found for error_unknown (4939937699342029554) -->
+    <skip />
 </resources>

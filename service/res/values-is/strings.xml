@@ -45,4 +45,6 @@
     <string name="error_delete_working_dir_failed" msgid="1827017832333974888">"Ekki tókst að eyða fyrirliggjandi vinnuskráasafni"</string>
     <string name="error_create_working_dir_failed" msgid="1555606233669400168">"Ekki tókst að búa til vinnuskráasafn"</string>
     <string name="error_mint_and_install_apk_failed" msgid="1519716911074579183">"Ekki tókst að búa til og setja upp APK"</string>
+    <!-- no translation found for error_unknown (4939937699342029554) -->
+    <skip />
 </resources>

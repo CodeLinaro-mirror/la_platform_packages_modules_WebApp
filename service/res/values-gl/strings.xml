@@ -45,4 +45,6 @@
     <string name="error_delete_working_dir_failed" msgid="1827017832333974888">"Produciuse un erro ao eliminar o directorio de traballo existente"</string>
     <string name="error_create_working_dir_failed" msgid="1555606233669400168">"Produciuse un erro ao crear o directorio de traballo"</string>
     <string name="error_mint_and_install_apk_failed" msgid="1519716911074579183">"Produciuse un erro ao crear e instalar o APK"</string>
+    <!-- no translation found for error_unknown (4939937699342029554) -->
+    <skip />
 </resources>
