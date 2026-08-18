@@ -45,4 +45,6 @@
     <string name="error_delete_working_dir_failed" msgid="1827017832333974888">"Mövcud iş kataloqunu silmək alınmadı"</string>
     <string name="error_create_working_dir_failed" msgid="1555606233669400168">"İş kataloqu yaratmaq alınmadı"</string>
     <string name="error_mint_and_install_apk_failed" msgid="1519716911074579183">"APK-nı yaratmaq və quraşdırmaq alınmadı"</string>
+    <!-- no translation found for error_unknown (4939937699342029554) -->
+    <skip />
 </resources>

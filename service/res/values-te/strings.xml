@@ -45,4 +45,6 @@
     <string name="error_delete_working_dir_failed" msgid="1827017832333974888">"ఇప్పటికే ఉన్న వర్కింగ్ డైరెక్టరీని తొలగించడం విఫలమైంది"</string>
     <string name="error_create_working_dir_failed" msgid="1555606233669400168">"వర్కింగ్ డైరెక్టరీని క్రియేట్ చేయడం విఫలమైంది"</string>
     <string name="error_mint_and_install_apk_failed" msgid="1519716911074579183">"APKను మింట్ చేయడం, ఇన్‌స్టాల్ చేయడం విఫలమైంది"</string>
+    <!-- no translation found for error_unknown (4939937699342029554) -->
+    <skip />
 </resources>

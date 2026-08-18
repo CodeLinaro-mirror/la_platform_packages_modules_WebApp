@@ -45,4 +45,6 @@
     <string name="error_delete_working_dir_failed" msgid="1827017832333974888">"လက်ရှိ အလုပ်လုပ်ဆောင်ရာ ဖိုင်လမ်းညွှန်ကို ဖျက်၍မရလိုက်ပါ"</string>
     <string name="error_create_working_dir_failed" msgid="1555606233669400168">"အလုပ်လုပ်ဆောင်ရာ ဖိုင်လမ်းညွှန်ကို ပြုလုပ်၍မရလိုက်ပါ"</string>
     <string name="error_mint_and_install_apk_failed" msgid="1519716911074579183">"APK ထုတ်လုပ်ပြီး ထည့်သွင်း၍မရလိုက်ပါ"</string>
+    <!-- no translation found for error_unknown (4939937699342029554) -->
+    <skip />
 </resources>

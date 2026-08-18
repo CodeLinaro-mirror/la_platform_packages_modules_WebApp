@@ -45,4 +45,6 @@
     <string name="error_delete_working_dir_failed" msgid="1827017832333974888">"আগে থেকে থাকা ওয়ার্কিং ডিরেক্টরি মোছা যায়নি"</string>
     <string name="error_create_working_dir_failed" msgid="1555606233669400168">"ওয়ার্কিং ডিরেক্টরি তৈরি করা যায়নি"</string>
     <string name="error_mint_and_install_apk_failed" msgid="1519716911074579183">"APK মিন্ট ও ইনস্টল করা যায়নি"</string>
+    <!-- no translation found for error_unknown (4939937699342029554) -->
+    <skip />
 </resources>

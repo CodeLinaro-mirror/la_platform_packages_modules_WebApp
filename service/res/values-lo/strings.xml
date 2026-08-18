@@ -45,4 +45,6 @@
     <string name="error_delete_working_dir_failed" msgid="1827017832333974888">"ລຶບໄດເຣັກທໍຣີການເຮັດວຽກທີ່ມີຢູ່ບໍ່ສຳເລັດ"</string>
     <string name="error_create_working_dir_failed" msgid="1555606233669400168">"ສ້າງໄດເຣັກທໍຣີການເຮັດວຽກບໍ່ສຳເລັດ"</string>
     <string name="error_mint_and_install_apk_failed" msgid="1519716911074579183">"ສ້າງ ແລະ ຕິດຕັ້ງ APK ບໍ່ສຳເລັດ"</string>
+    <!-- no translation found for error_unknown (4939937699342029554) -->
+    <skip />
 </resources>
