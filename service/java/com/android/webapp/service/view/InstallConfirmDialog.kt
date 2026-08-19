@@ -43,6 +43,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.android.webapp.service.R
+import com.android.webapp.service.model.Screenshot
 
 @Composable
 private fun DetailRow(label: String, value: String) {
@@ -66,6 +67,7 @@ fun InstallConfirmDialog(
     appIcon: Bitmap,
     invokingAppName: String,
     description: String? = null,
+    screenshots: List<Screenshot> = emptyList(),
     onInstall: () -> Unit,
     onCancel: () -> Unit,
 ) {

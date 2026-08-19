@@ -30,6 +30,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.android.webapp.IWebAppInstallCallback
 import com.android.webapp.service.model.InstallRequest
+import com.android.webapp.service.model.Screenshot
+import com.android.webapp.service.view.InstallConfirmActivity
 import com.android.webapp.service.view.InstallErrorActivity
 import com.google.common.truth.Truth.assertThat
 import com.google.mockwebserver.Dispatcher
@@ -566,6 +568,87 @@ class WebAppInstallerTest {
 
             // Notification should use the unescaped name "A & B"
             driver.assertNotificationAppName("A & B")
+        }
+
+    @Test
+    fun enqueueRequest_manifestWithScreenshots_passesFilteredScreenshotsToConfirmActivity() =
+        runWithMockServer { server ->
+            val manifestWithScreenshots =
+                """
+                {
+                    "name": "App With Screenshots",
+                    "icons": [{"src": "icon.png", "sizes": "192x192"}],
+                    "screenshots": [
+                        {"src": "android_shot.png", "sizes": "1920x1080", "form_factor": "wide", "platform": "android"},
+                        {"src": "default_shot.png", "sizes": "500x500"},
+                        {"src": "windows_shot.png", "sizes": "1920x1080", "platform": "windows"}
+                    ]
+                }
+                """
+                    .trimIndent()
+            val driver = InstallTestDriver(server, manifestContent = manifestWithScreenshots)
+
+            driver.startInstall()
+
+            val intentCaptor = argumentCaptor<Intent>()
+            verify(service).startActivity(intentCaptor.capture())
+            val intent = intentCaptor.firstValue
+            assertThat(intent.component?.className)
+                .isEqualTo(InstallConfirmActivity::class.java.name)
+
+            val screenshots =
+                intent.getParcelableArrayListExtra(
+                    InstallConfirmActivity.EXTRA_APP_SCREENSHOTS,
+                    Screenshot::class.java,
+                )
+            val expectedScreenshots =
+                listOf(
+                    Screenshot(
+                        url = URI(driver.manifestUrl).resolve("android_shot.png").toString(),
+                        formFactor = Screenshot.FormFactor.WIDE,
+                        aspectRatio = 1920f / 1080f,
+                    ),
+                    Screenshot(
+                        url = URI(driver.manifestUrl).resolve("default_shot.png").toString(),
+                        formFactor = null,
+                        aspectRatio = 1f,
+                    ),
+                )
+            assertThat(screenshots).containsExactlyElementsIn(expectedScreenshots).inOrder()
+
+            driver.acceptUserInstall()
+            driver.completePackageManagerInstall()
+            driver.assertInstallSuccess()
+        }
+
+    @Test
+    fun enqueueRequest_manifestWithoutScreenshots_passesEmptyScreenshotsListToConfirmActivity() =
+        runWithMockServer { server ->
+            val manifestWithoutScreenshots =
+                """
+                {
+                    "name": "App Without Screenshots",
+                    "icons": [{"src": "icon.png", "sizes": "192x192"}]
+                }
+                """
+                    .trimIndent()
+            val driver = InstallTestDriver(server, manifestContent = manifestWithoutScreenshots)
+
+            driver.startInstall()
+
+            val intentCaptor = argumentCaptor<Intent>()
+            verify(service).startActivity(intentCaptor.capture())
+            val intent = intentCaptor.firstValue
+            val screenshots =
+                intent.getParcelableArrayListExtra(
+                    InstallConfirmActivity.EXTRA_APP_SCREENSHOTS,
+                    Screenshot::class.java,
+                )
+            assertThat(screenshots).isEmpty()
+
+            driver.acceptUserInstall()
+            driver.completePackageManagerInstall()
+            driver.assertInstallSuccess()
         }
 
     private inner class InstallTestDriver(

@@ -23,6 +23,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import com.android.webapp.service.InstallContinuationManager
 import com.android.webapp.service.model.InstallRequest
+import com.android.webapp.service.model.Screenshot
 import kotlin.coroutines.resume
 
 class InstallConfirmActivity() : ComponentActivity() {
@@ -66,6 +67,9 @@ class InstallConfirmActivity() : ComponentActivity() {
                     return
                 }
         val appDescription = intent.getStringExtra(EXTRA_APP_DESCRIPTION)
+        val appScreenshots =
+            intent.getParcelableArrayListExtra(EXTRA_APP_SCREENSHOTS, Screenshot::class.java)
+                ?: emptyList()
 
         setContent {
             ColorScheme {
@@ -75,6 +79,7 @@ class InstallConfirmActivity() : ComponentActivity() {
                     appIcon = appIcon,
                     invokingAppName = request.callingAppName.toString(),
                     description = appDescription,
+                    screenshots = appScreenshots,
                     onInstall = { resumeInstall(request, true) },
                     onCancel = { resumeInstall(request, false) },
                 )
@@ -95,5 +100,6 @@ class InstallConfirmActivity() : ComponentActivity() {
         const val EXTRA_APP_START_URL = "app_start_url"
         const val EXTRA_APP_ICON = "app_icon"
         const val EXTRA_APP_DESCRIPTION = "app_description"
+        const val EXTRA_APP_SCREENSHOTS = "app_screenshots"
     }
 }
