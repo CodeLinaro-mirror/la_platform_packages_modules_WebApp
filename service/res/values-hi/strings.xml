@@ -45,6 +45,5 @@
     <string name="error_delete_working_dir_failed" msgid="1827017832333974888">"मौजूदा वर्किंग डायरेक्ट्री को मिटाया नहीं जा सका"</string>
     <string name="error_create_working_dir_failed" msgid="1555606233669400168">"वर्किंग डायरेक्ट्री नहीं बनाई जा सकी"</string>
     <string name="error_mint_and_install_apk_failed" msgid="1519716911074579183">"APK को मिंट और इंस्टॉल नहीं किया जा सका"</string>
-    <!-- no translation found for error_unknown (4939937699342029554) -->
-    <skip />
+    <string name="error_unknown" msgid="4939937699342029554">"गड़बड़ी की जानकारी नहीं है"</string>
 </resources>

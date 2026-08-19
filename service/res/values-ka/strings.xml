@@ -45,6 +45,5 @@
     <string name="error_delete_working_dir_failed" msgid="1827017832333974888">"არსებული სამუშაო დირექტორიის წაშლა ვერ მოხერხდა"</string>
     <string name="error_create_working_dir_failed" msgid="1555606233669400168">"სამუშაო დირექტორიის შექმნა ვერ მოხერხდა"</string>
     <string name="error_mint_and_install_apk_failed" msgid="1519716911074579183">"APK-ს შექმნა და ინსტალაცია ვერ მოხერხდა"</string>
-    <!-- no translation found for error_unknown (4939937699342029554) -->
-    <skip />
+    <string name="error_unknown" msgid="4939937699342029554">"უცნობი შეცდომა"</string>
 </resources>
