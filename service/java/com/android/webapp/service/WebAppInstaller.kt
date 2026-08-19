@@ -40,6 +40,8 @@ import com.android.webapp.service.minter.ApkKeyStore
 import com.android.webapp.service.minter.ApkMinter
 import com.android.webapp.service.model.InstallRequest
 import com.android.webapp.service.model.PwaManifest
+import com.android.webapp.service.model.Screenshot
+import com.android.webapp.service.model.ScreenshotParser
 import com.android.webapp.service.view.InstallConfirmActivity
 import com.android.webapp.service.view.InstallErrorActivity
 import com.google.common.io.ByteStreams
@@ -297,7 +299,17 @@ open class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
                 largeIcon = appIcon,
             )
 
-            if (!waitForUserConfirm(request, apkInfo, appIcon, manifest.description)) {
+            val parsedScreenshots =
+                ScreenshotParser.parseScreenshots(manifest.screenshots, request.manifestUrl)
+            if (
+                !waitForUserConfirm(
+                    request,
+                    apkInfo,
+                    appIcon,
+                    manifest.description,
+                    parsedScreenshots,
+                )
+            ) {
                 Log.w(TAG, "User cancelled installation")
                 logInstallResult(
                     WebappStatsLog.WEBAPP_INSTALLER_APP_INSTALLED__STATUS__INSTALL_STATUS_CANCELLED,
@@ -555,6 +567,7 @@ open class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
         apkInfo: ApkInfo,
         appIcon: Bitmap,
         description: String?,
+        appScreenshots: List<Screenshot>,
     ): Boolean = suspendCancellableCoroutine { continuation ->
         InstallContinuationManager.userContinuations[request] = continuation
 
@@ -565,6 +578,10 @@ open class WebAppInstaller(val service: WebAppService, scope: CoroutineScope) {
                 putExtra(InstallConfirmActivity.EXTRA_APP_START_URL, apkInfo.startUrl)
                 putExtra(InstallConfirmActivity.EXTRA_APP_ICON, appIcon)
                 putExtra(InstallConfirmActivity.EXTRA_APP_DESCRIPTION, description)
+                putParcelableArrayListExtra(
+                    InstallConfirmActivity.EXTRA_APP_SCREENSHOTS,
+                    ArrayList(appScreenshots),
+                )
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
         service.startActivity(userConfirmIntent)
