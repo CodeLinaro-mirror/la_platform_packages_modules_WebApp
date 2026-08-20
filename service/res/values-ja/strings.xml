@@ -45,6 +45,5 @@
     <string name="error_delete_working_dir_failed" msgid="1827017832333974888">"既存の作業ディレクトリを削除できませんでした"</string>
     <string name="error_create_working_dir_failed" msgid="1555606233669400168">"作業ディレクトリを作成できませんでした"</string>
     <string name="error_mint_and_install_apk_failed" msgid="1519716911074579183">"APK をミントしてインストールできませんでした"</string>
-    <!-- no translation found for error_unknown (4939937699342029554) -->
-    <skip />
+    <string name="error_unknown" msgid="4939937699342029554">"不明なエラーが発生しました"</string>
 </resources>
