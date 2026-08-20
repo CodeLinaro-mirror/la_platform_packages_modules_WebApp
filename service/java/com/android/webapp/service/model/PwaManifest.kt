@@ -49,6 +49,7 @@ data class PwaManifest(
 data class PwaManifestScreenshot(
     val src: String? = null,
     val sizes: String? = null,
+    val label: String? = null,
     @SerialName("form_factor") val formFactor: String? = null,
     val platform: String? = null,
 )

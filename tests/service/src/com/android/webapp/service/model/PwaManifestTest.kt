@@ -101,6 +101,11 @@ class PwaManifestTest {
             expectedManifest =
                 PwaManifest(screenshots = listOf(PwaManifestScreenshot(formFactor = "wide"))),
         ),
+        SCREENSHOT_LABEL(
+            json = """{"screenshots": [{"label": "Screenshot 1"}]}""",
+            expectedManifest =
+                PwaManifest(screenshots = listOf(PwaManifestScreenshot(label = "Screenshot 1"))),
+        ),
         SCREENSHOT_PLATFORM(
             json = """{"screenshots": [{"platform": "android"}]}""",
             expectedManifest =
@@ -151,6 +156,7 @@ class PwaManifestTest {
                         PwaManifestScreenshot(
                             src = "/screenshot1.png",
                             sizes = "1080x1920",
+                            label = "Screenshot 1",
                             formFactor = "wide",
                             platform = "android",
                         )
