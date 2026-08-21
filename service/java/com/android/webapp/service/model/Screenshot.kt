@@ -27,6 +27,7 @@ data class Screenshot(
     val url: String,
     val formFactor: FormFactor? = null,
     val aspectRatio: Float? = null,
+    val label: String? = null,
 ) : Parcelable {
     enum class FormFactor {
         WIDE,
@@ -39,12 +40,14 @@ data class Screenshot(
         parcel.readString()!!,
         FormFactor.entries.getOrNull(parcel.readInt()),
         parcel.readFloat().let { if (it.isNaN()) null else it },
+        parcel.readString(),
     )
 
     override fun writeToParcel(parcel: Parcel, flags: Int) {
         parcel.writeString(url)
         parcel.writeInt(formFactor?.ordinal ?: -1)
         parcel.writeFloat(aspectRatio ?: Float.NaN)
+        parcel.writeString(label)
     }
 
     override fun describeContents(): Int = 0
@@ -94,6 +97,7 @@ object ScreenshotParser {
                 url = url,
                 formFactor = parseFormFactor(manifestScreenshot.formFactor),
                 aspectRatio = parseAspectRatio(manifestScreenshot.sizes),
+                label = parseLabel(manifestScreenshot.label),
             )
         }
     }
@@ -125,5 +129,9 @@ object ScreenshotParser {
             Log.w(TAG, "Invalid screenshot sizes format: $sizesStr")
         }
         return null
+    }
+
+    private fun parseLabel(labelStr: String?): String? {
+        return labelStr?.trim()?.ifEmpty { null }
     }
 }

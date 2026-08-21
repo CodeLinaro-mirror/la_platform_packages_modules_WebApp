@@ -191,12 +191,35 @@ class ScreenshotParserTest {
     }
 
     @Test
+    fun parseScreenshots_validLabel_parsesLabel(
+        @TestParameter("Screenshot 1", "  Screenshot 1  ") label: String
+    ) {
+        val manifestScreenshots =
+            listOf(PwaManifestScreenshot(src = "screenshot.png", label = label))
+        val result = ScreenshotParser.parseScreenshots(manifestScreenshots, manifestUrl)
+
+        assertThat(result[0].label).isEqualTo("Screenshot 1")
+    }
+
+    @Test
+    fun parseScreenshots_blankOrNullLabel_parsesAsNull(
+        @TestParameter("null", "", "   ", "\t", "\n") invalidLabel: String?
+    ) {
+        val manifestScreenshots =
+            listOf(PwaManifestScreenshot(src = "screenshot.png", label = invalidLabel))
+        val result = ScreenshotParser.parseScreenshots(manifestScreenshots, manifestUrl)
+
+        assertThat(result[0].label).isNull()
+    }
+
+    @Test
     fun screenshot_parcelableRoundTrip_allFields() {
         val original =
             Screenshot(
                 url = "https://example.com/app/shot.png",
                 formFactor = Screenshot.FormFactor.WIDE,
                 aspectRatio = 1.777f,
+                label = "Test label",
             )
 
         val parcel = Parcel.obtain()
@@ -209,6 +232,7 @@ class ScreenshotParserTest {
         assertThat(created.url).isEqualTo(original.url)
         assertThat(created.formFactor).isEqualTo(original.formFactor)
         assertThat(created.aspectRatio).isEqualTo(original.aspectRatio)
+        assertThat(created.label).isEqualTo(original.label)
     }
 
     @Test
@@ -218,6 +242,7 @@ class ScreenshotParserTest {
                 url = "https://example.com/app/shot.png",
                 formFactor = null,
                 aspectRatio = null,
+                label = null,
             )
 
         val parcel = Parcel.obtain()
@@ -230,6 +255,7 @@ class ScreenshotParserTest {
         assertThat(created.url).isEqualTo(original.url)
         assertThat(created.formFactor).isNull()
         assertThat(created.aspectRatio).isNull()
+        assertThat(created.label).isNull()
     }
 
     @Test
@@ -240,12 +266,14 @@ class ScreenshotParserTest {
         parcel.writeString("https://example.com/app/shot.png")
         parcel.writeInt(invalidOrdinal)
         parcel.writeFloat(Float.NaN)
+        parcel.writeString(null)
         parcel.setDataPosition(0)
 
         val created = Screenshot.CREATOR.createFromParcel(parcel)
         parcel.recycle()
 
         assertThat(created.formFactor).isNull()
+        assertThat(created.label).isNull()
     }
 
     @Test
