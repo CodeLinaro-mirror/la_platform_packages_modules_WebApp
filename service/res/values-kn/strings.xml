@@ -45,6 +45,5 @@
     <string name="error_delete_working_dir_failed" msgid="1827017832333974888">"ಅಸ್ತಿತ್ವದಲ್ಲಿರುವ ವರ್ಕಿಂಗ್ ಡೈರೆಕ್ಟರಿಯನ್ನು ಅಳಿಸಲು ವಿಫಲವಾಗಿದೆ"</string>
     <string name="error_create_working_dir_failed" msgid="1555606233669400168">"ವರ್ಕಿಂಗ್ ಡೈರೆಕ್ಟರಿಯನ್ನು ರಚಿಸಲು ವಿಫಲವಾಗಿದೆ"</string>
     <string name="error_mint_and_install_apk_failed" msgid="1519716911074579183">"APK ಅನ್ನು ಮಿಂಟ್ ಮಾಡಲು ಮತ್ತು ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಲು ವಿಫಲವಾಗಿದೆ"</string>
-    <!-- no translation found for error_unknown (4939937699342029554) -->
-    <skip />
+    <string name="error_unknown" msgid="4939937699342029554">"ಅಪರಿಚಿತ ದೋಷ"</string>
 </resources>

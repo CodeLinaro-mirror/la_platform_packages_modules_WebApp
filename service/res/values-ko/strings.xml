@@ -45,6 +45,5 @@
     <string name="error_delete_working_dir_failed" msgid="1827017832333974888">"기존 작업 디렉터리를 삭제할 수 없음"</string>
     <string name="error_create_working_dir_failed" msgid="1555606233669400168">"작업 디렉터리를 만들 수 없음"</string>
     <string name="error_mint_and_install_apk_failed" msgid="1519716911074579183">"APK를 민팅하고 설치할 수 없음"</string>
-    <!-- no translation found for error_unknown (4939937699342029554) -->
-    <skip />
+    <string name="error_unknown" msgid="4939937699342029554">"알 수 없는 오류"</string>
 </resources>

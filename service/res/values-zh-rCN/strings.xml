@@ -45,6 +45,5 @@
     <string name="error_delete_working_dir_failed" msgid="1827017832333974888">"未能删除现有的工作目录"</string>
     <string name="error_create_working_dir_failed" msgid="1555606233669400168">"未能创建工作目录"</string>
     <string name="error_mint_and_install_apk_failed" msgid="1519716911074579183">"未能生成和安装 APK"</string>
-    <!-- no translation found for error_unknown (4939937699342029554) -->
-    <skip />
+    <string name="error_unknown" msgid="4939937699342029554">"未知错误"</string>
 </resources>

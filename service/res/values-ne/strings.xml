@@ -45,6 +45,5 @@
     <string name="error_delete_working_dir_failed" msgid="1827017832333974888">"हालको वर्किङ डिरेक्टरी मेटाउन सकिएन"</string>
     <string name="error_create_working_dir_failed" msgid="1555606233669400168">"वर्किङ डिरेक्टरी बनाउन सकिएन"</string>
     <string name="error_mint_and_install_apk_failed" msgid="1519716911074579183">"APK मिन्ट तथा इन्स्टल गर्न सकिएन"</string>
-    <!-- no translation found for error_unknown (4939937699342029554) -->
-    <skip />
+    <string name="error_unknown" msgid="4939937699342029554">"अज्ञात त्रुटि"</string>
 </resources>

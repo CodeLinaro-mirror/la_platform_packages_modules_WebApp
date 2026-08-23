@@ -45,6 +45,5 @@
     <string name="error_delete_working_dir_failed" msgid="1827017832333974888">"ইতিমধ্যে থকা কাৰ্যকৰী ডাইৰেক্টৰী মচিব পৰা নগ’ল"</string>
     <string name="error_create_working_dir_failed" msgid="1555606233669400168">"কাৰ্যকৰী ডাইৰেক্টৰী সৃষ্টি কৰিব পৰা নগ’ল"</string>
     <string name="error_mint_and_install_apk_failed" msgid="1519716911074579183">"APK মিণ্ট আৰু ইনষ্টল কৰিব পৰা নগ’ল"</string>
-    <!-- no translation found for error_unknown (4939937699342029554) -->
-    <skip />
+    <string name="error_unknown" msgid="4939937699342029554">"অজ্ঞাত আসোঁৱাহ"</string>
 </resources>

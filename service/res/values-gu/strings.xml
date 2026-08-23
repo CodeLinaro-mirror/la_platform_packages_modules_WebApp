@@ -45,6 +45,5 @@
     <string name="error_delete_working_dir_failed" msgid="1827017832333974888">"વર્તમાન કામ કરવાની ડિરેક્ટરી ડિલીટ કરવામાં નિષ્ફળ રહ્યાં"</string>
     <string name="error_create_working_dir_failed" msgid="1555606233669400168">"કામ કરવાની ડિરેક્ટરી બનાવવામાં નિષ્ફળ રહ્યાં"</string>
     <string name="error_mint_and_install_apk_failed" msgid="1519716911074579183">"APK મિન્ટ અને ઇન્સ્ટૉલ કરવામાં નિષ્ફળ રહ્યાં"</string>
-    <!-- no translation found for error_unknown (4939937699342029554) -->
-    <skip />
+    <string name="error_unknown" msgid="4939937699342029554">"અજાણી ભૂલ"</string>
 </resources>
