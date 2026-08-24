@@ -154,7 +154,7 @@ abstract class WebAppTestBase {
         }
 
         if (expectSuccessUi) {
-            val installButton = uiDevice.wait(Until.findObject(By.text("Install")), uiTimeout)
+            val installButton = uiDevice.wait(Until.findObject(By.text("Allow")), uiTimeout)
             if (installButton != null) {
                 installButton.click()
             } else {
