@@ -22,7 +22,8 @@
         <package android:name="android.webapp.tests.ineligible" />
     </queries>
 
-    <!-- Required to bypass cross-UID loopback protections when WebAppService fetches the manifest from our internal CtsTestServer -->
+    <!-- TODO(b/542608092): use appop loopback permission when available -->
+    <uses-permission android:name="android.permission.USE_LOOPBACK_INTERFACE" />
     <uses-permission android:name="android.permission.FORCE_USE_LOOPBACK_INTERFACE" />
     <!-- Required to maintain cross-user compatibility during CTS testing on HSUM devices -->
     <uses-permission android:name="android.permission.INTERACT_ACROSS_USERS_FULL" />
