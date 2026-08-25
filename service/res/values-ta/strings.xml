@@ -45,6 +45,5 @@
     <string name="error_delete_working_dir_failed" msgid="1827017832333974888">"ஏற்கெனவே உள்ள பணி டைரக்டரியை நீக்க முடியவில்லை"</string>
     <string name="error_create_working_dir_failed" msgid="1555606233669400168">"பணி டைரக்டரியை உருவாக்க முடியவில்லை"</string>
     <string name="error_mint_and_install_apk_failed" msgid="1519716911074579183">"APKயை மின்ட் செய்யவும் நிறுவவும் முடியவில்லை"</string>
-    <!-- no translation found for error_unknown (4939937699342029554) -->
-    <skip />
+    <string name="error_unknown" msgid="4939937699342029554">"அறியப்படாத பிழை"</string>
 </resources>

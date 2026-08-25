@@ -45,6 +45,5 @@
     <string name="error_delete_working_dir_failed" msgid="1827017832333974888">"Изтриването на съществуващата работна директория не бе успешно"</string>
     <string name="error_create_working_dir_failed" msgid="1555606233669400168">"Създаването на работната директория не бе успешно"</string>
     <string name="error_mint_and_install_apk_failed" msgid="1519716911074579183">"Създаването и инсталирането на APK файла не бе успешно"</string>
-    <!-- no translation found for error_unknown (4939937699342029554) -->
-    <skip />
+    <string name="error_unknown" msgid="4939937699342029554">"Неизвестна грешка"</string>
 </resources>

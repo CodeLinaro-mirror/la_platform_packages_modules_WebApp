@@ -12,6 +12,10 @@
             android:name="com.android.webapp.service.view.InstallErrorTestActivity"
             android:exported="false"
             android:theme="@android:style/Theme.DeviceDefault.Light"/>
+        <activity
+            android:name="com.android.webapp.service.view.InstallConfirmTestActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.DeviceDefault.Light"/>
     </application>
 
     <instrumentation android:name="androidx.test.runner.AndroidJUnitRunner"
