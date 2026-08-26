@@ -17,15 +17,27 @@
 <resources xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_name" msgid="1825679372791147219">"Web-App-Dienst"</string>
-    <string name="install_confirm_title" msgid="5972350544797987246">"„<xliff:g id="APP_NAME">%1$s</xliff:g>“ installieren?"</string>
-    <string name="install_confirm_message" msgid="5764102543134751275">"Erlaubst du <xliff:g id="INVOKING_APP_NAME">%1$s</xliff:g>, die App von folgender Seite zu installieren:\n<xliff:g id="START_URL">%2$s</xliff:g>"</string>
-    <string name="install_confirm_icon_description" msgid="673459932821818380">"App-Symbol für „<xliff:g id="APP_NAME">%1$s</xliff:g>“"</string>
-    <string name="install_confirm_button_install" msgid="860007644436567283">"Installieren"</string>
+    <!-- no translation found for install_confirm_dialog_title (4523749452312996534) -->
+    <skip />
+    <!-- no translation found for install_confirm_button_allow (7474203113799321968) -->
+    <skip />
     <string name="install_confirm_button_cancel" msgid="5579080617224508498">"Abbrechen"</string>
     <string name="install_confirm_download_size_label" msgid="718098382168748258">"Downloadgröße:"</string>
+    <!-- no translation found for install_confirm_download_size_value (2511365289759262214) -->
+    <skip />
     <string name="install_confirm_version_label" msgid="9182876870613360327">"Version:"</string>
     <string name="install_confirm_developer_contact_label" msgid="5312643577772909816">"Kontaktdaten des Entwicklers:"</string>
     <string name="install_confirm_description_label" msgid="625254095044434858">"Beschreibung:"</string>
+    <!-- no translation found for install_confirm_install_from_label (4997152818300391095) -->
+    <skip />
+    <!-- no translation found for install_confirm_more (2464512419710311730) -->
+    <skip />
+    <!-- no translation found for install_confirm_previous_screenshot (378362082712756921) -->
+    <skip />
+    <!-- no translation found for install_confirm_next_screenshot (8144617553618817554) -->
+    <skip />
+    <!-- no translation found for install_confirm_screenshot_fallback (4801376844325409906) -->
+    <skip />
     <string name="notification_channel_name" msgid="5745683696549123739">"Web-App-Installation"</string>
     <string name="notification_getting_info" msgid="1198121019448605494">"Informationen zu „<xliff:g id="APP_NAME">%1$s</xliff:g>“ werden abgerufen…"</string>
     <string name="notification_installing" msgid="1174642021518166823">"„<xliff:g id="APP_NAME">%1$s</xliff:g>“ wird installiert…"</string>
