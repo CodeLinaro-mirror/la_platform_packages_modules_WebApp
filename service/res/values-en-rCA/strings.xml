@@ -17,15 +17,19 @@
 <resources xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_name" msgid="1825679372791147219">"Web App Service"</string>
-    <string name="install_confirm_title" msgid="5972350544797987246">"Install <xliff:g id="APP_NAME">%1$s</xliff:g>?"</string>
-    <string name="install_confirm_message" msgid="5764102543134751275">"Do you trust <xliff:g id="INVOKING_APP_NAME">%1$s</xliff:g> to install the app from:\n<xliff:g id="START_URL">%2$s</xliff:g>"</string>
-    <string name="install_confirm_icon_description" msgid="673459932821818380">"App icon for <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
-    <string name="install_confirm_button_install" msgid="860007644436567283">"Install"</string>
+    <string name="install_confirm_dialog_title" msgid="4523749452312996534">"Allow <xliff:g id="INVOKING_APP_NAME">%1$s</xliff:g> to install an app?"</string>
+    <string name="install_confirm_button_allow" msgid="7474203113799321968">"Allow"</string>
     <string name="install_confirm_button_cancel" msgid="5579080617224508498">"Cancel"</string>
     <string name="install_confirm_download_size_label" msgid="718098382168748258">"Download size:"</string>
+    <string name="install_confirm_download_size_value" msgid="2511365289759262214">"~1 MB"</string>
     <string name="install_confirm_version_label" msgid="9182876870613360327">"Version:"</string>
     <string name="install_confirm_developer_contact_label" msgid="5312643577772909816">"Developer contact info:"</string>
     <string name="install_confirm_description_label" msgid="625254095044434858">"Description:"</string>
+    <string name="install_confirm_install_from_label" msgid="4997152818300391095">"Install from:"</string>
+    <string name="install_confirm_more" msgid="2464512419710311730">"… more"</string>
+    <string name="install_confirm_previous_screenshot" msgid="378362082712756921">"Previous"</string>
+    <string name="install_confirm_next_screenshot" msgid="8144617553618817554">"Next"</string>
+    <string name="install_confirm_screenshot_fallback" msgid="4801376844325409906">"Screenshot"</string>
     <string name="notification_channel_name" msgid="5745683696549123739">"Web App Installation"</string>
     <string name="notification_getting_info" msgid="1198121019448605494">"Getting info about <xliff:g id="APP_NAME">%1$s</xliff:g>..."</string>
     <string name="notification_installing" msgid="1174642021518166823">"Installing <xliff:g id="APP_NAME">%1$s</xliff:g>..."</string>
