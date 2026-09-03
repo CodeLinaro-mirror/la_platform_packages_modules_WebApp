@@ -17,27 +17,19 @@
 <resources xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_name" msgid="1825679372791147219">"សេវាកម្មកម្មវិធីវេប"</string>
-    <!-- no translation found for install_confirm_dialog_title (4523749452312996534) -->
-    <skip />
-    <!-- no translation found for install_confirm_button_allow (7474203113799321968) -->
-    <skip />
+    <string name="install_confirm_dialog_title" msgid="4523749452312996534">"អនុញ្ញាតឱ្យ <xliff:g id="INVOKING_APP_NAME">%1$s</xliff:g> ដំឡើងកម្មវិធីឬ?"</string>
+    <string name="install_confirm_button_allow" msgid="7474203113799321968">"អនុញ្ញាត"</string>
     <string name="install_confirm_button_cancel" msgid="5579080617224508498">"បោះបង់"</string>
     <string name="install_confirm_download_size_label" msgid="718098382168748258">"ទំហំនៃ​ការទាញយក៖"</string>
-    <!-- no translation found for install_confirm_download_size_value (2511365289759262214) -->
-    <skip />
+    <string name="install_confirm_download_size_value" msgid="2511365289759262214">"~1 MB"</string>
     <string name="install_confirm_version_label" msgid="9182876870613360327">"កំណែ៖"</string>
     <string name="install_confirm_developer_contact_label" msgid="5312643577772909816">"ព័ត៌មាន​ទំនាក់ទំនងអ្នក​អភិវឌ្ឍន៍៖"</string>
     <string name="install_confirm_description_label" msgid="625254095044434858">"ការពណ៌នា៖"</string>
-    <!-- no translation found for install_confirm_install_from_label (4997152818300391095) -->
-    <skip />
-    <!-- no translation found for install_confirm_more (2464512419710311730) -->
-    <skip />
-    <!-- no translation found for install_confirm_previous_screenshot (378362082712756921) -->
-    <skip />
-    <!-- no translation found for install_confirm_next_screenshot (8144617553618817554) -->
-    <skip />
-    <!-- no translation found for install_confirm_screenshot_fallback (4801376844325409906) -->
-    <skip />
+    <string name="install_confirm_install_from_label" msgid="4997152818300391095">"ដំឡើងពី៖"</string>
+    <string name="install_confirm_more" msgid="2464512419710311730">"… ច្រើនទៀត"</string>
+    <string name="install_confirm_previous_screenshot" msgid="378362082712756921">"មុន"</string>
+    <string name="install_confirm_next_screenshot" msgid="8144617553618817554">"បន្ទាប់"</string>
+    <string name="install_confirm_screenshot_fallback" msgid="4801376844325409906">"រូបថតអេក្រង់"</string>
     <string name="notification_channel_name" msgid="5745683696549123739">"ការដំឡើងកម្មវិធីវេប"</string>
     <string name="notification_getting_info" msgid="1198121019448605494">"កំពុងយកព័ត៌មានអំពី <xliff:g id="APP_NAME">%1$s</xliff:g>..."</string>
     <string name="notification_installing" msgid="1174642021518166823">"កំពុង​ដំឡើង <xliff:g id="APP_NAME">%1$s</xliff:g>..."</string>
